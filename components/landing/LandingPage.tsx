@@ -77,13 +77,13 @@ export default function LandingPage({ posts }: LandingPageProps) {
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end">
               <div>
-                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-white">
-                  Predstav si poctivý pohár Kofoly.
+                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-white max-w-[19ch]">
+                  Čo má spoločné inflácia, tvoj čas a džbán Kofoly?
                 </h2>
               </div>
 
               <p className="text-[17px] leading-[1.65] text-zinc-400 max-w-[54ch]">
-                Naleješ ho do veľkého džbánu a doleješ litrom vody. Zrazu máš plný stôl, ale chuť je preč. Presne tak isto funguje inflácia všade tam, kde nežijeme vedome.
+                Naleješ poctivý pohár do veľkého džbánu a doleješ litrom vody. Zrazu máš plný stôl, ale chuť je preč. Presne tak isto funguje inflácia všade tam, kde nežijeme vedome.
               </p>
             </div>
 
@@ -117,11 +117,11 @@ export default function LandingPage({ posts }: LandingPageProps) {
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
               <div>
-                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-neutral-900">
-                  Posledné zápisky
+                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-neutral-900 max-w-[24ch]">
+                  Ako si ten pokoj a hodnotu postrážiť? Píšem o tom každú nedeľu.
                 </h2>
-                <p className="mt-3 text-[17px] text-neutral-600 max-w-[52ch]">
-                  Občas k veci, občas aj s odbočkami a trochou vaty, presne ako pri rozhovore na káve :)
+                <p className="mt-3 text-[17px] text-neutral-600 max-w-[58ch]">
+                  Žiadne hotové návody na život. Skôr úprimné zápisky zo štúdia ekonómie, z vlaku či od kávy - občas k veci a občas aj s odbočkou a trochou vaty :)
                 </p>
               </div>
 
