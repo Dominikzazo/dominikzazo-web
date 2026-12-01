@@ -8,6 +8,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        heading: ['var(--font-instrument)', 'var(--font-inter)', 'sans-serif'],
         lora: ['var(--font-lora)', 'serif'],
         inter: ['var(--font-inter)', 'sans-serif'],
         caveat: ['var(--font-caveat)', 'cursive'],

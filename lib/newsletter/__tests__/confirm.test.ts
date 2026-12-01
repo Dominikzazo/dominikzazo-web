@@ -18,7 +18,8 @@ describe('verifyConfirm', () => {
 
   it('rejects a tampered token', () => {
     const t = confirmToken(EMAIL, FUTURE)
-    expect(verifyConfirm(EMAIL, FUTURE, t.slice(0, -1) + '0').ok).toBe(false)
+    const mutated = t.slice(0, -1) + (t.endsWith('0') ? '1' : '0')
+    expect(verifyConfirm(EMAIL, FUTURE, mutated).ok).toBe(false)
   })
 
   it('rejects a valid token used for a different email', () => {
