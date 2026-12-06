@@ -1,0 +1,299 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import SiteHeader from '@/components/landing/SiteHeader'
+import SiteFooter from '@/components/landing/SiteFooter'
+import PillSubscribeForm from '@/components/landing/PillSubscribeForm'
+import ConsultationForm from '@/components/bitcoinova-skola/ConsultationForm'
+import { YOUTUBE_COURSE_URL } from '@/lib/bitcoinova-skola/quiz-engine'
+
+export const metadata: Metadata = {
+  title: 'Bitcoinová škola · Dominik Žažo',
+  description:
+    'Bitcoin ako lepšie peniaze bez hype a dogiem. Krátky 90-sekundový kvíz a bezplatný 30-minútový hovor, aby si každé rozhodnutie urobil informovane.',
+}
+
+const APPROACH_PATHS = [
+  {
+    num: '01',
+    title: 'Nákup cez burzu',
+    pros: 'Začneš za pár minút. Prostredie vyzerá podobne ako tvoja banka v mobile.',
+    risks:
+      'Odfotíš im občiansky preukaz a nechávaš u nich osobné dáta. Kým Bitcoin nepošleš preč, reálne ho nedržíš ty, ale burza.',
+  },
+  {
+    num: '02',
+    title: 'Pravidelné sporenie',
+    pros: 'Nastavíš si pevný rytmus a neriešiš grafy ani emócie. Nákup vie smerovať rovno do tvojej peňaženky.',
+    risks:
+      'Väčšinou stále overuješ identitu. Pri veľmi malých sumách si treba postrážiť poplatky pri výbere.',
+  },
+  {
+    num: '03',
+    title: 'Vlastná peňaženka a nákup bez dokladov',
+    pros: 'Nikde neposielaš fotku občianskeho preukazu. Kľúče od svojich úspor máš len ty doma.',
+    risks:
+      'Prvé nastavenie trvá o chvíľu dlhšie. Ak stratíš papierovú zálohu (seed phrase), nikto na infolinke ti heslo neobnoví.',
+  },
+]
+
+const REVIEWS = [
+  {
+    initials: 'RT',
+    name: 'Roberto Totti',
+    source: 'Overená recenzia · Facebook',
+    quote:
+      '"Odborný a osobný prístup a poradenstvo. Dominikova komunikácia na úrovni. Pre mnohých, ktorí nemajú žiadne znalosti, ale aj pre pokročilých. Odporúčam."',
+  },
+  {
+    initials: 'RM',
+    name: 'Radovan Mišík',
+    source: 'Overená recenzia · Facebook',
+    quote:
+      '"Dominik vie všetko vysvetliť tak, aby tomu chápal aj úplný laik. Naozaj perfektný projekt, ktorý je veľmi nápomocný pre začínajúcich bitcoinerov."',
+  },
+  {
+    initials: 'MK',
+    name: 'Martin Krišťak',
+    source: 'Overená recenzia · Facebook',
+    quote:
+      '"Skvelý prístup, odporúčam pre začiatočníkov a určite aj pokročilí by si z toho niečo vzali. Dominik mi vysvetlil základy a odpovedal na všetky otázky."',
+  },
+]
+
+export default function BitcoinovaSkolaPage() {
+  return (
+    <div className="min-h-screen bg-white text-neutral-900">
+      <SiteHeader />
+
+      <main>
+        {/* a) OSOBNÝ ÚVOD */}
+        <section className="bg-white">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.9fr] gap-12 lg:gap-16 items-center">
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-5">
+                  Bitcoinová škola
+                </p>
+
+                <h1 className="font-heading font-bold text-[38px] sm:text-[48px] lg:text-[54px] leading-[1.06] tracking-[-0.03em] text-neutral-900 mb-7 max-w-[17ch]">
+                  Bitcoin držím preto, že sú to lepšie peniaze.
+                </h1>
+
+                <div className="space-y-4 text-[17.5px] sm:text-[19px] leading-[1.65] text-neutral-600 max-w-[54ch] mb-9">
+                  <p>
+                    Väčšina ľudí sa za ním naháňa kvôli rýchlemu zisku.
+                  </p>
+                  <p>
+                    Mne dáva zmysel z iného dôvodu. Mení pohľad na čas, šetrenie a slobodu bez slepého spoliehania sa na banky a vlády.
+                  </p>
+                  <p>
+                    Neukazujem jednu správnu cestu, lebo taká neexistuje. Chcem ti dať čistý prehľad plusov aj rizík, aby si každé rozhodnutie urobil informovane sám.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    href="/bitcoinova-skola/kviz"
+                    className="inline-flex items-center gap-2 rounded-full bg-brand hover:bg-brand-hover text-white px-7 py-3.5 text-[15px] font-semibold transition-colors"
+                  >
+                    <span>Spustiť krátky kvíz (90 sekúnd)</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+
+                  <a
+                    href="#konzultacia"
+                    className="px-4 py-3 text-[14.5px] font-semibold text-neutral-700 hover:text-neutral-900 underline underline-offset-4 decoration-stone-300 hover:decoration-neutral-900 transition-colors"
+                  >
+                    Bezplatný 30-minútový hovor
+                  </a>
+                </div>
+
+                <p className="mt-4 text-[13.5px] text-stone-500">
+                  7 klikacích otázok. Hneď uvidíš možnosti pre svoju situáciu.
+                </p>
+              </div>
+
+              <div className="overflow-hidden rounded-3xl border border-stone-200 bg-stone-100">
+                <img
+                  src="/images/dominik-portrait.jpg"
+                  alt="Dominik Žažo"
+                  className="w-full h-[380px] sm:h-[460px] object-cover object-center"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* b) MÔJ PRÍSTUP: FÉROVÝ PREHĽAD MOŽNOSTÍ */}
+        <section className="bg-[#0a0a0b] text-white py-20 sm:py-24 lg:py-28">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                  Môj prístup
+                </p>
+                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-white max-w-[18ch]">
+                  Tri spôsoby, ako ľudia Bitcoin riešia.
+                </h2>
+              </div>
+
+              <p className="text-[17px] leading-[1.65] text-zinc-400 max-w-[52ch]">
+                Každá cesta má niečo za niečo. Nerozhodujem za teba. Dôležité je vedieť dopredu, aké výhody aj riziká si vyberáš.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {APPROACH_PATHS.map((item) => (
+                <article
+                  key={item.num}
+                  className="rounded-[20px] border border-zinc-800 hover:border-zinc-600 transition-colors p-7 flex flex-col justify-between gap-6"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-4 mb-4">
+                      <h3 className="font-heading font-bold text-[21px] tracking-[-0.02em] text-white">
+                        {item.title}
+                      </h3>
+                      <span className="text-[12px] font-semibold text-zinc-500 tabular-nums">
+                        {item.num}
+                      </span>
+                    </div>
+
+                    <div className="space-y-4 text-[15px] leading-[1.6]">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-400 mb-1">
+                          Plusy
+                        </p>
+                        <p className="text-zinc-300">{item.pros}</p>
+                      </div>
+
+                      <div className="pt-3 border-t border-zinc-800/90">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand mb-1">
+                          Riziká
+                        </p>
+                        <p className="text-zinc-400">{item.risks}</p>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-6">
+              <p className="text-[15.5px] text-zinc-300">
+                Nevieš, ktorá možnosť sedí na tvoj rozpočet a vzťah k súkromiu?
+              </p>
+              <Link
+                href="/bitcoinova-skola/kviz"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-hover text-white px-6 py-3 text-[14px] font-semibold transition-colors whitespace-nowrap"
+              >
+                <span>Zistiť v 90-sekundovom kvíze</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* c) 3 OVERENÉ RECENZIE */}
+        <section className="bg-white py-20 sm:py-24 border-b border-stone-100">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="mb-12">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
+                Z praxe
+              </p>
+              <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
+                Čo hovoria ľudia, s ktorými som to prechádzal.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {REVIEWS.map((review) => (
+                <article
+                  key={review.name}
+                  className="rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-6"
+                >
+                  <p className="text-[15.5px] leading-[1.68] text-neutral-700">{review.quote}</p>
+
+                  <div className="pt-4 border-t border-stone-100 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[12px] font-bold text-neutral-900 shrink-0">
+                      {review.initials}
+                    </div>
+                    <div>
+                      <div className="text-[14.5px] font-semibold text-neutral-900">
+                        {review.name}
+                      </div>
+                      <div className="text-[12.5px] text-stone-500">{review.source}</div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* d) NENÚTENÁ 1:1 KONZULTÁCIA + YOUTUBE KURZ & NEWSLETTER */}
+        <section id="konzultacia" className="bg-stone-50/80 py-20 sm:py-24">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-14 items-start">
+              <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-9">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                  1:1 hovor zadarmo · 30 minút
+                </p>
+                <h2 className="font-heading font-bold text-[28px] sm:text-[34px] leading-[1.12] tracking-[-0.03em] text-neutral-900 mb-4">
+                  Chceš si svoju situáciu prebrať osobne?
+                </h2>
+                <div className="space-y-3 text-[15.5px] leading-[1.65] text-neutral-600 mb-7">
+                  <p>
+                    Popri škole a práci si každý mesiac nechávam pár miest na bezplatný 30-minútový hovor.
+                  </p>
+                  <p>
+                    Nie je to predajný telefonát. Normálne prejdeme tvoje otázky, porovnáme možnosti a ujasníš si prvé kroky s istotou.
+                  </p>
+                </div>
+
+                <ConsultationForm />
+              </div>
+
+              <div className="space-y-6">
+                <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
+                    Zadarmo na jedno poobedie
+                  </p>
+                  <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
+                    Radšej si najprv pozrieš základy sám?
+                  </h3>
+                  <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
+                    Natočil som krátky video kurz Úvod do Bitcoinu na YouTube. Bez registrácie, pokojne vlastným tempom.
+                  </p>
+                  <a
+                    href={YOUTUBE_COURSE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-stone-300 hover:border-neutral-900 bg-white px-5 py-2.5 text-[14px] font-semibold text-neutral-900 transition-colors"
+                  >
+                    <span>Pozrieť YouTube kurz</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+
+                <div id="odber" className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
+                    Nedeľné zápisky
+                  </p>
+                  <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
+                    Ostaňme v kontakte raz za týždeň.
+                  </h3>
+                  <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
+                    Každú nedeľu posielam krátke zápisky ku káve o peniazoch, čase a pokojnejšom živote.
+                  </p>
+                  <PillSubscribeForm inputId="bs-email-input" buttonText="Odoberať zápisky" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  )
+}

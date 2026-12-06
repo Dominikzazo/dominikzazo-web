@@ -14,6 +14,8 @@ const config: Config = {
         caveat: ['var(--font-caveat)', 'cursive'],
       },
       colors: {
+        brand: '#EA580C',
+        'brand-hover': '#C2410C',
         cream: '#fafaf8',
         sage: '#7aaa7e',
         'sage-dark': '#5a9a5e',

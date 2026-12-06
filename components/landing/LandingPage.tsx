@@ -1,5 +1,7 @@
+import Link from 'next/link'
 import type { SubstackPost } from '@/lib/substack'
 import SiteHeader from './SiteHeader'
+import SiteFooter from './SiteFooter'
 import PillSubscribeForm from './PillSubscribeForm'
 import HeroStoryDeck from './HeroStoryDeck'
 import KofolaInflationDemo from './KofolaInflationDemo'
@@ -210,25 +212,23 @@ export default function LandingPage({ posts }: LandingPageProps) {
                     Nechceš, aby ti inflácia riedila úspory rovnako ako tú Kofolu?
                   </h3>
                   <p className="text-[15.5px] leading-[1.65] text-neutral-600 mb-5">
-                    Zápisky píšem pre kľud v hlave. V Bitcoinovej škole zas riešime prax. Ukážem ti, ako si cez Bitcoin uchrániť úspory pred infláciou a bezpečne nastaviť vlastnú peňaženku bez strachu, že spravíš chybu.
+                    Zápisky píšem pre kľud v hlave. V Bitcoinovej škole zas riešime prax. Sprav si krátky 90-sekundový kvíz a zisti, aká cesta ti sedí, alebo sa mi ozvi na bezplatný 30-minútový hovor.
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
-                    <a
-                      href="https://bitcoinovaskola.sk"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href="/bitcoinova-skola"
                       className="inline-flex items-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 text-white px-6 py-3 text-[14px] font-semibold transition-colors"
                     >
                       <span>Pozrieť Bitcoinovú školu</span>
                       <span aria-hidden="true">→</span>
-                    </a>
+                    </Link>
 
-                    <a
-                      href="mailto:ahoj@dominikzazo.sk"
+                    <Link
+                      href="/bitcoinova-skola#konzultacia"
                       className="text-[14px] font-semibold text-neutral-600 hover:text-neutral-900 transition-colors underline underline-offset-4 decoration-stone-300 hover:decoration-neutral-900"
                     >
-                      Napíš mi správu
-                    </a>
+                      Požiadať o 30-minútový hovor
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -237,64 +237,7 @@ export default function LandingPage({ posts }: LandingPageProps) {
         </section>
       </main>
 
-      {/* 5. FOOTER */}
-      <footer className="bg-neutral-900 text-white pt-16 pb-12">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12">
-            <div>
-              <div className="font-heading font-bold text-[26px] sm:text-[30px] tracking-[-0.03em] text-white">
-                Dominik Žažo
-              </div>
-              <p className="mt-2 text-[15px] text-neutral-400 max-w-[42ch]">
-                Nedeľník (Ako) Žiť uvedomelý život.
-              </p>
-            </div>
-
-            <PillSubscribeForm
-              variant="dark"
-              inputId="footer-email-input"
-              buttonText="Odoberať"
-            />
-          </div>
-
-          <div className="pt-8 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[14px] text-neutral-400">
-            <p>© 2026 Dominik Žažo</p>
-
-            <div className="flex flex-wrap items-center gap-6">
-              <a
-                href="https://dominikzazo.substack.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Substack
-              </a>
-              <a
-                href="https://www.instagram.com/dominik.zazo"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://bitcoinovaskola.sk"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-white transition-colors"
-              >
-                Bitcoinová škola
-              </a>
-              <a
-                href="mailto:ahoj@dominikzazo.sk"
-                className="hover:text-white transition-colors"
-              >
-                Napíš mi
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
