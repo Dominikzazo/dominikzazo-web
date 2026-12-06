@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import { evaluateQuiz, validateQuizAnswers } from '@/lib/bitcoinova-skola/quiz-engine'
-import { pingQuizDiscord, saveQuizLead, sendQuizResultEmail } from '@/lib/bitcoinova-skola/notify'
+import {
+  pingQuizDiscord,
+  saveQuizLead,
+  sendQuizOwnerNotification,
+  sendQuizResultEmail,
+} from '@/lib/bitcoinova-skola/notify'
 
 export const runtime = 'nodejs'
 
@@ -54,6 +59,7 @@ export async function POST(req: Request) {
   await Promise.allSettled([
     saveQuizLead(record),
     sendQuizResultEmail(email, firstName, result),
+    sendQuizOwnerNotification(record),
     pingQuizDiscord(record),
   ])
 

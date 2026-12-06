@@ -70,9 +70,9 @@ ${url}
 
 Kým to nepotvrdíš, neposielam ti nič. Tak to má byť.
 
-Ak si sa neprihlásil ty, len tento mail ignoruj — nič sa nestane.
+Ak si sa neprihlásil ty, len tento mail ignoruj. Nič sa nestane.
 
-— Dominik`
+Dominik`
 }
 
 export function renderConfirmHtml(url: string, firstName?: string, avatarUrl?: string): string {
@@ -97,14 +97,14 @@ export function renderConfirmHtml(url: string, firstName?: string, avatarUrl?: s
           ${p('Klikni nižšie a potvrď, že tieto maily naozaj chceš odo mňa dostávať.')}
 
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 26px;">
-            <tr><td style="border-radius:10px;background:#F7931A;">
+            <tr><td style="border-radius:10px;background:#EA580C;">
               <a href="${esc(url)}" style="display:inline-block;padding:13px 26px;font:500 15px/1 Arial,sans-serif;color:#ffffff;text-decoration:none;border-radius:10px;">Potvrdiť prihlásenie →</a>
             </td></tr>
           </table>
 
           ${p('Kým to nepotvrdíš, neposielam ti nič. Tak to má byť.')}
-          <p style="margin:20px 0 0;font:400 13px/1.7 Arial,sans-serif;color:#a5a29c;">Ak si sa neprihlásil ty, len tento mail ignoruj — nič sa nestane.<br/>Nejde tlačidlo? Skopíruj si tento odkaz: <a href="${esc(url)}" style="color:#a5a29c;">${esc(url)}</a></p>
-          <p style="margin:24px 0 0;font:italic 18px/1.3 Georgia,serif;color:#b07d1e;">— Dominik</p>
+          <p style="margin:20px 0 0;font:400 13px/1.7 Arial,sans-serif;color:#a5a29c;">Ak si sa neprihlásil ty, len tento mail ignoruj. Nič sa nestane.<br/>Nejde tlačidlo? Skopíruj si tento odkaz: <a href="${esc(url)}" style="color:#a5a29c;">${esc(url)}</a></p>
+          <p style="margin:24px 0 0;font:italic 18px/1.3 Georgia,serif;color:#b07d1e;">Dominik</p>
         </td></tr>
 
       </table>

@@ -11,6 +11,7 @@ const SITE = process.env.MEMBERS_SITE_URL || 'https://dominikzazo.sk'
 const OWNER_EMAIL = process.env.CONTACT_NOTIFY_EMAIL || 'zazodominik@gmail.com'
 const QUIZ_LEADS_KEY = 'bs:quiz:leads'
 const CONSULTATIONS_KEY = 'bs:consultations'
+const SUBSCRIBERS_HASH_KEY = 'newsletter:subscribers'
 
 export interface QuizLeadRecord {
   firstName: string
@@ -27,6 +28,13 @@ export interface ConsultationRequestRecord {
   message: string
   quizProfile?: string
   createdAt: string
+}
+
+export interface ConfirmedSubscriberRecord {
+  email: string
+  firstName?: string
+  confirmedAt: string
+  consentIp?: string
 }
 
 function redisClient(): Redis | null {
@@ -50,6 +58,21 @@ function esc(s: string): string {
     .replace(/'/g, '&#39;')
 }
 
+function parseStoredJson<T>(raw: unknown): T | null {
+  if (!raw) return null
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw) as T
+    } catch {
+      return null
+    }
+  }
+  if (typeof raw === 'object') {
+    return raw as T
+  }
+  return null
+}
+
 export async function saveQuizLead(record: QuizLeadRecord): Promise<boolean> {
   const redis = redisClient()
   if (!redis) return false
@@ -58,6 +81,159 @@ export async function saveQuizLead(record: QuizLeadRecord): Promise<boolean> {
     return true
   } catch (err) {
     console.error('[bitcoinova-skola] saveQuizLead failed', err)
+    return false
+  }
+}
+
+export async function readQuizLeads(limit = 200): Promise<QuizLeadRecord[]> {
+  const redis = redisClient()
+  if (!redis) return []
+  try {
+    const items = await redis.lrange<unknown>(QUIZ_LEADS_KEY, 0, Math.max(0, limit - 1))
+    return items
+      .map((item) => parseStoredJson<QuizLeadRecord>(item))
+      .filter((item): item is QuizLeadRecord => Boolean(item && item.email))
+  } catch (err) {
+    console.error('[bitcoinova-skola] readQuizLeads failed', err)
+    return []
+  }
+}
+
+export async function readConsultationRequests(limit = 200): Promise<ConsultationRequestRecord[]> {
+  const redis = redisClient()
+  if (!redis) return []
+  try {
+    const items = await redis.lrange<unknown>(CONSULTATIONS_KEY, 0, Math.max(0, limit - 1))
+    return items
+      .map((item) => parseStoredJson<ConsultationRequestRecord>(item))
+      .filter((item): item is ConsultationRequestRecord => Boolean(item && item.email))
+  } catch (err) {
+    console.error('[bitcoinova-skola] readConsultationRequests failed', err)
+    return []
+  }
+}
+
+export async function recordConfirmedNewsletterSubscriber(
+  record: ConfirmedSubscriberRecord,
+): Promise<{ isNew: boolean; saved: boolean }> {
+  const redis = redisClient()
+  const cleanEmail = record.email.trim().toLowerCase()
+  if (!redis || !cleanEmail) return { isNew: true, saved: false }
+
+  try {
+    const existing = await redis.hget<unknown>(SUBSCRIBERS_HASH_KEY, cleanEmail)
+    if (existing) {
+      return { isNew: false, saved: true }
+    }
+    await redis.hset(SUBSCRIBERS_HASH_KEY, {
+      [cleanEmail]: JSON.stringify({ ...record, email: cleanEmail }),
+    })
+    return { isNew: true, saved: true }
+  } catch (err) {
+    console.error('[newsletter] recordConfirmedNewsletterSubscriber failed', err)
+    return { isNew: true, saved: false }
+  }
+}
+
+export async function readConfirmedNewsletterSubscribers(): Promise<ConfirmedSubscriberRecord[]> {
+  const redis = redisClient()
+  if (!redis) return []
+  try {
+    const map = await redis.hgetall<Record<string, unknown>>(SUBSCRIBERS_HASH_KEY)
+    if (!map) return []
+    const rows = Object.values(map)
+      .map((val) => parseStoredJson<ConfirmedSubscriberRecord>(val))
+      .filter((item): item is ConfirmedSubscriberRecord => Boolean(item && item.email))
+    return rows.sort(
+      (a, b) => new Date(b.confirmedAt).getTime() - new Date(a.confirmedAt).getTime(),
+    )
+  } catch (err) {
+    console.error('[newsletter] readConfirmedNewsletterSubscribers failed', err)
+    return []
+  }
+}
+
+export async function sendOwnerNewSubscriberEmail(
+  email: string,
+  firstName?: string,
+): Promise<boolean> {
+  const resend = resendClient()
+  if (!resend || !email) return false
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to: [OWNER_EMAIL],
+      replyTo: email,
+      subject: `Nový odberateľ zápiskov: ${email}`,
+      text: `Máš nového potvrdeného odberateľa na dominikzazo.sk:\n\nE-mail: ${email}\n${firstName ? `Meno: ${firstName}\n` : ''}Potvrdené: ${new Date().toISOString()}`,
+      html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;">
+        <h2 style="margin:0 0 10px;">Nový potvrdený odberateľ zápiskov</h2>
+        <p style="margin:0;"><strong>E-mail:</strong> ${esc(email)}<br/>
+        ${firstName ? `<strong>Meno:</strong> ${esc(firstName)}<br/>` : ''}
+        <strong>Zdroj:</strong> dominikzazo.sk</p>
+      </div>`,
+    })
+    return !error
+  } catch (err) {
+    console.error('[newsletter] sendOwnerNewSubscriberEmail failed', err)
+    return false
+  }
+}
+
+export async function sendQuizOwnerNotification(record: QuizLeadRecord): Promise<boolean> {
+  const resend = resendClient()
+  if (!resend) return false
+
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to: [OWNER_EMAIL],
+      replyTo: record.email,
+      subject: `Nový kvíz Bitcoinovej školy: ${record.firstName} (${record.title})`,
+      text: `Nové vyplnenie kvízu na dominikzazo.sk/bitcoinova-skola/kviz:
+
+Meno: ${record.firstName}
+E-mail: ${record.email}
+Výsledný profil: ${record.profileId} - ${record.title}
+
+Odpovede:
+- Cieľ: ${record.answers.goal}
+- Horizont: ${record.answers.horizon}
+- Skúsenosti: ${record.answers.experience}
+- Rozpočet: ${record.answers.budget}
+- KYC / Súkromie: ${record.answers.privacy}
+- Úschova: ${record.answers.custody}
+- Priorita: ${record.answers.priority}
+
+Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty`,
+      html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;max-width:560px;">
+        <h2 style="margin:0 0 12px;">Nový výsledok Bitcoin kvízu</h2>
+        <p style="margin:0 0 14px;">
+          <strong>Meno:</strong> ${esc(record.firstName)}<br/>
+          <strong>E-mail:</strong> ${esc(record.email)}<br/>
+          <strong>Výsledný profil:</strong> ${esc(record.title)} (${esc(record.profileId)})
+        </p>
+        <div style="padding:14px;background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;font-size:14px;">
+          <div><strong>Cieľ:</strong> ${esc(record.answers.goal)}</div>
+          <div><strong>Horizont:</strong> ${esc(record.answers.horizon)}</div>
+          <div><strong>Skúsenosti:</strong> ${esc(record.answers.experience)}</div>
+          <div><strong>Rozpočet:</strong> ${esc(record.answers.budget)}</div>
+          <div><strong>KYC / Súkromie:</strong> ${esc(record.answers.privacy)}</div>
+          <div><strong>Úschova:</strong> ${esc(record.answers.custody)}</div>
+          <div><strong>Priorita:</strong> ${esc(record.answers.priority)}</div>
+        </div>
+        <p style="margin:16px 0 0;font-size:13px;color:#525252;">
+          Prehľad kontaktov v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty</a>
+        </p>
+      </div>`,
+    })
+    if (error) {
+      console.error('[bitcoinova-skola] sendQuizOwnerNotification error', error)
+      return false
+    }
+    return true
+  } catch (err) {
+    console.error('[bitcoinova-skola] sendQuizOwnerNotification threw', err)
     return false
   }
 }

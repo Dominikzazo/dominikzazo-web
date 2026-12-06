@@ -4,12 +4,15 @@ import SiteHeader from '@/components/landing/SiteHeader'
 import SiteFooter from '@/components/landing/SiteFooter'
 import PillSubscribeForm from '@/components/landing/PillSubscribeForm'
 import ConsultationForm from '@/components/bitcoinova-skola/ConsultationForm'
+import TimeAndInflationStory from '@/components/bitcoinova-skola/TimeAndInflationStory'
+import Reveal from '@/components/ui/Reveal'
 import { YOUTUBE_COURSE_URL } from '@/lib/bitcoinova-skola/quiz-engine'
+import { VERIFIED_REVIEWS } from '@/lib/bitcoinova-skola/reviews'
 
 export const metadata: Metadata = {
   title: 'Bitcoinová škola · Dominik Žažo',
   description:
-    'Bitcoin ako lepšie peniaze bez hype a dogiem. Krátky 90-sekundový kvíz a bezplatný 30-minútový hovor, aby si každé rozhodnutie urobil informovane.',
+    'Bitcoin ako lepšie peniaze bez hype a dogiem. Prepojenie času a inflácie, krátky 90-sekundový kvíz a bezplatný 30-minútový hovor.',
 }
 
 const APPROACH_PATHS = [
@@ -36,30 +39,6 @@ const APPROACH_PATHS = [
   },
 ]
 
-const REVIEWS = [
-  {
-    initials: 'RT',
-    name: 'Roberto Totti',
-    source: 'Overená recenzia · Facebook',
-    quote:
-      '"Odborný a osobný prístup a poradenstvo. Dominikova komunikácia na úrovni. Pre mnohých, ktorí nemajú žiadne znalosti, ale aj pre pokročilých. Odporúčam."',
-  },
-  {
-    initials: 'RM',
-    name: 'Radovan Mišík',
-    source: 'Overená recenzia · Facebook',
-    quote:
-      '"Dominik vie všetko vysvetliť tak, aby tomu chápal aj úplný laik. Naozaj perfektný projekt, ktorý je veľmi nápomocný pre začínajúcich bitcoinerov."',
-  },
-  {
-    initials: 'MK',
-    name: 'Martin Krišťak',
-    source: 'Overená recenzia · Facebook',
-    quote:
-      '"Skvelý prístup, odporúčam pre začiatočníkov a určite aj pokročilí by si z toho niečo vzali. Dominik mi vysvetlil základy a odpovedal na všetky otázky."',
-  },
-]
-
 export default function BitcoinovaSkolaPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900">
@@ -71,8 +50,9 @@ export default function BitcoinovaSkolaPage() {
           <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-20 sm:pt-16 sm:pb-24 lg:pt-20 lg:pb-28">
             <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_0.9fr] gap-12 lg:gap-16 items-center">
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-5">
-                  Bitcoinová škola
+                <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand" />
+                  <span>Bitcoinová škola</span>
                 </p>
 
                 <h1 className="font-heading font-bold text-[38px] sm:text-[48px] lg:text-[54px] leading-[1.06] tracking-[-0.03em] text-neutral-900 mb-7 max-w-[17ch]">
@@ -124,169 +104,182 @@ export default function BitcoinovaSkolaPage() {
           </div>
         </section>
 
-        {/* b) MÔJ PRÍSTUP: FÉROVÝ PREHĽAD MOŽNOSTÍ */}
+        {/* b) PREPOJENIE ČASU, PRÁCE A INFLÁCIE (INTERAKTÍVNY GRAF EUROSTAT) */}
+        <TimeAndInflationStory />
+
+        {/* c) MÔJ PRÍSTUP: FÉROVÝ PREHĽAD MOŽNOSTÍ */}
         <section className="bg-[#0a0a0b] text-white py-20 sm:py-24 lg:py-28">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
-              <div>
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
-                  Môj prístup
-                </p>
-                <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-white max-w-[18ch]">
-                  Tri spôsoby, ako ľudia Bitcoin riešia.
-                </h2>
-              </div>
+            <Reveal>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                    Môj prístup
+                  </p>
+                  <h2 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.1] tracking-[-0.03em] text-white max-w-[18ch]">
+                    Tri spôsoby, ako ľudia Bitcoin riešia.
+                  </h2>
+                </div>
 
-              <p className="text-[17px] leading-[1.65] text-zinc-400 max-w-[52ch]">
-                Každá cesta má niečo za niečo. Nerozhodujem za teba. Dôležité je vedieť dopredu, aké výhody aj riziká si vyberáš.
-              </p>
-            </div>
+                <p className="text-[17px] leading-[1.65] text-zinc-400 max-w-[52ch]">
+                  Každá cesta má niečo za niečo. Nerozhodujem za teba. Dôležité je vedieť dopredu, aké výhody aj riziká si vyberáš.
+                </p>
+              </div>
+            </Reveal>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {APPROACH_PATHS.map((item) => (
-                <article
-                  key={item.num}
-                  className="rounded-[20px] border border-zinc-800 hover:border-zinc-600 transition-colors p-7 flex flex-col justify-between gap-6"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-4 mb-4">
-                      <h3 className="font-heading font-bold text-[21px] tracking-[-0.02em] text-white">
-                        {item.title}
-                      </h3>
-                      <span className="text-[12px] font-semibold text-zinc-500 tabular-nums">
-                        {item.num}
-                      </span>
-                    </div>
-
-                    <div className="space-y-4 text-[15px] leading-[1.6]">
-                      <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-400 mb-1">
-                          Plusy
-                        </p>
-                        <p className="text-zinc-300">{item.pros}</p>
-                      </div>
-
-                      <div className="pt-3 border-t border-zinc-800/90">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand mb-1">
-                          Riziká
-                        </p>
-                        <p className="text-zinc-400">{item.risks}</p>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-6">
-              <p className="text-[15.5px] text-zinc-300">
-                Nevieš, ktorá možnosť sedí na tvoj rozpočet a vzťah k súkromiu?
-              </p>
-              <Link
-                href="/bitcoinova-skola/kviz"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-hover text-white px-6 py-3 text-[14px] font-semibold transition-colors whitespace-nowrap"
-              >
-                <span>Zistiť v 90-sekundovom kvíze</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* c) 3 OVERENÉ RECENZIE */}
-        <section className="bg-white py-20 sm:py-24 border-b border-stone-100">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <div className="mb-12">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
-                Z praxe
-              </p>
-              <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
-                Čo hovoria ľudia, s ktorými som to prechádzal.
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {REVIEWS.map((review) => (
-                <article
-                  key={review.name}
-                  className="rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-6"
-                >
-                  <p className="text-[15.5px] leading-[1.68] text-neutral-700">{review.quote}</p>
-
-                  <div className="pt-4 border-t border-stone-100 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[12px] font-bold text-neutral-900 shrink-0">
-                      {review.initials}
-                    </div>
+              {APPROACH_PATHS.map((item, idx) => (
+                <Reveal key={item.num} delayMs={idx * 70}>
+                  <article className="h-full rounded-[20px] border border-zinc-800 hover:border-zinc-600 transition-colors p-7 flex flex-col justify-between gap-6">
                     <div>
-                      <div className="text-[14.5px] font-semibold text-neutral-900">
-                        {review.name}
+                      <div className="flex items-center justify-between gap-4 mb-4">
+                        <h3 className="font-heading font-bold text-[21px] tracking-[-0.02em] text-white">
+                          {item.title}
+                        </h3>
+                        <span className="text-[12px] font-semibold text-zinc-500 tabular-nums">
+                          {item.num}
+                        </span>
                       </div>
-                      <div className="text-[12.5px] text-stone-500">{review.source}</div>
+
+                      <div className="space-y-4 text-[15px] leading-[1.6]">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-400 mb-1">
+                            Plusy
+                          </p>
+                          <p className="text-zinc-300">{item.pros}</p>
+                        </div>
+
+                        <div className="pt-3 border-t border-zinc-800/90">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand mb-1">
+                            Riziká
+                          </p>
+                          <p className="text-zinc-400">{item.risks}</p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+
+            <Reveal delayMs={120}>
+              <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-6">
+                <p className="text-[15.5px] text-zinc-300">
+                  Nevieš, ktorá možnosť sedí na tvoj rozpočet a vzťah k súkromiu?
+                </p>
+                <Link
+                  href="/bitcoinova-skola/kviz"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-brand hover:bg-brand-hover text-white px-6 py-3 text-[14px] font-semibold transition-colors whitespace-nowrap"
+                >
+                  <span>Zistiť v 90-sekundovom kvíze</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* d) VŠETKÝCH 6 OVERENÝCH RECENZIÍ */}
+        <section id="recenzie" className="bg-white py-20 sm:py-24 border-b border-stone-100">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <Reveal>
+              <div className="mb-12">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
+                  Overené recenzie · Facebook
+                </p>
+                <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
+                  Čo hovoria ľudia, s ktorými som to prechádzal.
+                </h2>
+              </div>
+            </Reveal>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {VERIFIED_REVIEWS.map((review, idx) => (
+                <Reveal key={review.id} delayMs={Math.min(idx * 55, 220)}>
+                  <article className="h-full rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-6">
+                    <p className="text-[15.5px] leading-[1.68] text-neutral-700">{review.quote}</p>
+
+                    <div className="pt-4 border-t border-stone-100 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[12px] font-bold text-neutral-900 shrink-0">
+                        {review.initials}
+                      </div>
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-neutral-900">
+                          {review.name}
+                        </div>
+                        <div className="text-[12.5px] text-stone-500">{review.source}</div>
+                      </div>
+                    </div>
+                  </article>
+                </Reveal>
               ))}
             </div>
           </div>
         </section>
 
-        {/* d) NENÚTENÁ 1:1 KONZULTÁCIA + YOUTUBE KURZ & NEWSLETTER */}
+        {/* e) NENÚTENÁ 1:1 KONZULTÁCIA + YOUTUBE KURZ & NEWSLETTER */}
         <section id="konzultacia" className="bg-stone-50/80 py-20 sm:py-24">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-14 items-start">
-              <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-9">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
-                  1:1 hovor zadarmo · 30 minút
-                </p>
-                <h2 className="font-heading font-bold text-[28px] sm:text-[34px] leading-[1.12] tracking-[-0.03em] text-neutral-900 mb-4">
-                  Chceš si svoju situáciu prebrať osobne?
-                </h2>
-                <div className="space-y-3 text-[15.5px] leading-[1.65] text-neutral-600 mb-7">
-                  <p>
-                    Popri škole a práci si každý mesiac nechávam pár miest na bezplatný 30-minútový hovor.
+              <Reveal>
+                <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-9">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                    1:1 hovor zadarmo · 30 minút
                   </p>
-                  <p>
-                    Nie je to predajný telefonát. Normálne prejdeme tvoje otázky, porovnáme možnosti a ujasníš si prvé kroky s istotou.
-                  </p>
-                </div>
+                  <h2 className="font-heading font-bold text-[28px] sm:text-[34px] leading-[1.12] tracking-[-0.03em] text-neutral-900 mb-4">
+                    Chceš si svoju situáciu prebrať osobne?
+                  </h2>
+                  <div className="space-y-3 text-[15.5px] leading-[1.65] text-neutral-600 mb-7">
+                    <p>
+                      Popri škole a práci si každý mesiac nechávam pár miest na bezplatný 30-minútový hovor.
+                    </p>
+                    <p>
+                      Nie je to predajný telefonát. Normálne prejdeme tvoje otázky, porovnáme možnosti a ujasníš si prvé kroky s istotou.
+                    </p>
+                  </div>
 
-                <ConsultationForm />
-              </div>
+                  <ConsultationForm />
+                </div>
+              </Reveal>
 
               <div className="space-y-6">
-                <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
-                    Zadarmo na jedno poobedie
-                  </p>
-                  <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
-                    Radšej si najprv pozrieš základy sám?
-                  </h3>
-                  <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
-                    Natočil som krátky video kurz Úvod do Bitcoinu na YouTube. Bez registrácie, pokojne vlastným tempom.
-                  </p>
-                  <a
-                    href={YOUTUBE_COURSE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-stone-300 hover:border-neutral-900 bg-white px-5 py-2.5 text-[14px] font-semibold text-neutral-900 transition-colors"
-                  >
-                    <span>Pozrieť YouTube kurz</span>
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </div>
+                <Reveal delayMs={70}>
+                  <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
+                      Zadarmo na jedno poobedie
+                    </p>
+                    <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
+                      Radšej si najprv pozrieš základy sám?
+                    </h3>
+                    <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
+                      Natočil som krátky video kurz Úvod do Bitcoinu na YouTube. Bez registrácie, pokojne vlastným tempom.
+                    </p>
+                    <a
+                      href={YOUTUBE_COURSE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-stone-300 hover:border-neutral-900 bg-white px-5 py-2.5 text-[14px] font-semibold text-neutral-900 transition-colors"
+                    >
+                      <span>Pozrieť YouTube kurz</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                </Reveal>
 
-                <div id="odber" className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
-                    Nedeľné zápisky
-                  </p>
-                  <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
-                    Ostaňme v kontakte raz za týždeň.
-                  </h3>
-                  <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
-                    Každú nedeľu posielam krátke zápisky ku káve o peniazoch, čase a pokojnejšom živote.
-                  </p>
-                  <PillSubscribeForm inputId="bs-email-input" buttonText="Odoberať zápisky" />
-                </div>
+                <Reveal delayMs={120}>
+                  <div id="odber" className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-8">
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-2">
+                      Nedeľné zápisky
+                    </p>
+                    <h3 className="font-heading font-bold text-[22px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-2.5">
+                      Ostaňme v kontakte raz za týždeň.
+                    </h3>
+                    <p className="text-[15px] leading-[1.65] text-neutral-600 mb-5">
+                      Každú nedeľu posielam krátke zápisky ku káve o peniazoch, čase a pokojnejšom živote.
+                    </p>
+                    <PillSubscribeForm inputId="bs-email-input" buttonText="Odoberať zápisky" />
+                  </div>
+                </Reveal>
               </div>
             </div>
           </div>

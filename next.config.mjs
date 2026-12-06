@@ -1,5 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: '/newsletter',
+        destination: '/zapisky',
+        statusCode: 301,
+      },
+    ]
+  },
   async rewrites() {
     return [
       { source: '/vecernik', destination: 'https://vecernik.vercel.app/vecernik' },

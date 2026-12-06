@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 
 type LiquidPhase = 'empty' | 'pure' | 'diluted'
-type ChatPhase = 'typing' | 'message'
+type ChatPhase = 'hidden' | 'typing' | 'message'
 
 /**
- * Interactive 3-step pitcher demo with animated pouring, fizz bubbles, and live typing chat bubble.
+ * Interactive 2-act Kofola dilution demo with scroll-gated choreography and pop-up chat bubble.
  */
 export default function KofolaInflationDemo() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -16,7 +17,8 @@ export default function KofolaInflationDemo() {
   const [liquidPhase, setLiquidPhase] = useState<LiquidPhase>('empty')
   const [pouringBottle, setPouringBottle] = useState(false)
   const [pouringWater, setPouringWater] = useState(false)
-  const [chatPhase, setChatPhase] = useState<ChatPhase>('typing')
+  const [chatPhase, setChatPhase] = useState<ChatPhase>('hidden')
+  const [bubbleAct, setBubbleAct] = useState<1 | 2>(1)
 
   const isDiluted = liquidPhase === 'diluted'
   const isPure = liquidPhase === 'pure'
@@ -33,12 +35,61 @@ export default function KofolaInflationDemo() {
     timersRef.current.push(id)
   }
 
+  function runChoreography(respectInteracted: boolean) {
+    clearAllTimers()
+    setLiquidPhase('empty')
+    setPouringBottle(false)
+    setPouringWater(false)
+    setChatPhase('hidden')
+    setBubbleAct(1)
+
+    // Act 1: Pour 0.3 l of honest Kofola
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setPouringBottle(true)
+      setLiquidPhase('pure')
+    }, 450)
+
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setPouringBottle(false)
+      setChatPhase('typing')
+    }, 1250)
+
+    // Act 1 message appears and stays readable for 2.6 seconds
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setBubbleAct(1)
+      setChatPhase('message')
+    }, 2150)
+
+    // Act 2: Dilute with + 1.0 l of water
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setPouringWater(true)
+      setLiquidPhase('diluted')
+    }, 4750)
+
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setChatPhase('typing')
+    }, 5150)
+
+    queueTimer(() => {
+      if (respectInteracted && interactedRef.current) return
+      setPouringWater(false)
+      setBubbleAct(2)
+      setChatPhase('message')
+    }, 5950)
+  }
+
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setLiquidPhase('diluted')
+      setBubbleAct(2)
       setChatPhase('message')
       return
     }
@@ -47,40 +98,10 @@ export default function KofolaInflationDemo() {
       ([entry]) => {
         if (entry.isIntersecting && !interactedRef.current) {
           observer.disconnect()
-
-          // 1. Krok: Naklonenie fľaše a naliatie poctivého pohára Kofoly (0,3 l)
-          queueTimer(() => {
-            if (interactedRef.current) return
-            setPouringBottle(true)
-            setLiquidPhase('pure')
-            setChatPhase('typing')
-          }, 150)
-
-          queueTimer(() => {
-            if (interactedRef.current) return
-            setPouringBottle(false)
-          }, 950)
-
-          // 2. Krok: Doliatie 1,0 l vody zhora a vyblednutie na 1,3 l
-          queueTimer(() => {
-            if (interactedRef.current) return
-            setPouringWater(true)
-            setLiquidPhase('diluted')
-          }, 1350)
-
-          queueTimer(() => {
-            if (interactedRef.current) return
-            setPouringWater(false)
-          }, 2200)
-
-          // 3. Krok: Zobrazenie správy po animácii písania ("Dominik píše...")
-          queueTimer(() => {
-            if (interactedRef.current) return
-            setChatPhase('message')
-          }, 2450)
+          runChoreography(true)
         }
       },
-      { threshold: 0.3 },
+      { threshold: 0.55, rootMargin: '0px 0px -10% 0px' },
     )
 
     observer.observe(el)
@@ -88,6 +109,7 @@ export default function KofolaInflationDemo() {
       observer.disconnect()
       clearAllTimers()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function handleSelect(target: 'pure' | 'diluted') {
@@ -99,17 +121,24 @@ export default function KofolaInflationDemo() {
       setPouringWater(false)
       setPouringBottle(true)
       setLiquidPhase('pure')
+      setBubbleAct(1)
       queueTimer(() => setPouringBottle(false), 700)
     } else {
       setPouringBottle(false)
       setPouringWater(true)
       setLiquidPhase('diluted')
-      queueTimer(() => setPouringWater(false), 700)
+      setBubbleAct(2)
+      queueTimer(() => setPouringWater(false), 750)
     }
 
     queueTimer(() => {
       setChatPhase('message')
     }, 550)
+  }
+
+  function handleReplay() {
+    interactedRef.current = false
+    runChoreography(false)
   }
 
   const liquidY = liquidPhase === 'empty' ? 216 : isDiluted ? 62 : 158
@@ -133,6 +162,10 @@ export default function KofolaInflationDemo() {
           0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
           40% { transform: translateY(-4px); opacity: 1; }
         }
+        @keyframes bubblePopIn {
+          from { opacity: 0; transform: translateY(10px) scale(0.97); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
         @keyframes bubbleMessageIn {
           from { opacity: 0; transform: translateY(4px); }
           to { opacity: 1; transform: translateY(0); }
@@ -144,11 +177,12 @@ export default function KofolaInflationDemo() {
         .typing-dot-1 { animation: typingDotBounce 1.1s ease-in-out infinite; }
         .typing-dot-2 { animation: typingDotBounce 1.1s ease-in-out 0.16s infinite; }
         .typing-dot-3 { animation: typingDotBounce 1.1s ease-in-out 0.32s infinite; }
+        .bubble-pop-in { animation: bubblePopIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         .bubble-msg-in { animation: bubbleMessageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @media (prefers-reduced-motion: reduce) {
           .kofola-fizz-1, .kofola-fizz-2, .kofola-fizz-3,
           .kofola-stream, .typing-dot-1, .typing-dot-2, .typing-dot-3,
-          .bubble-msg-in {
+          .bubble-pop-in, .bubble-msg-in {
             animation: none;
             opacity: 1;
             transform: none;
@@ -162,34 +196,44 @@ export default function KofolaInflationDemo() {
           Skús do džbánu doliať vodu:
         </span>
 
-        <div className="inline-flex rounded-full border border-zinc-800 bg-zinc-900/90 p-1 self-start sm:self-auto max-w-full">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full border border-zinc-800 bg-zinc-900/90 p-1 max-w-full">
+            <button
+              type="button"
+              onClick={() => handleSelect('pure')}
+              aria-pressed={isPure}
+              className={`rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                isPure ? 'bg-white text-neutral-900' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              1 pohár (0,3 l)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelect('diluted')}
+              aria-pressed={isDiluted}
+              className={`rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                isDiluted ? 'bg-white text-neutral-900' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              + Doliať vodu (1,3 l)
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => handleSelect('pure')}
-            aria-pressed={isPure}
-            className={`rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              isPure ? 'bg-white text-neutral-900' : 'text-zinc-400 hover:text-white'
-            }`}
+            onClick={handleReplay}
+            className="rounded-full border border-zinc-800 hover:border-zinc-600 px-3 py-1.5 text-[11.5px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            1 pohár (0,3 l)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelect('diluted')}
-            aria-pressed={isDiluted}
-            className={`rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              isDiluted ? 'bg-white text-neutral-900' : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            + Doliať vodu (1,3 l)
+            Prehrať ↻
           </button>
         </div>
       </div>
 
-      {/* Hlavná scéna: vektorový džbán vľavo + metriky a živá chat bublina vpravo */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-10 items-center pt-7">
+      {/* Hlavná scéna: na mobile [Džbán -> Chat bublina -> Metriky], na desktope [Džbán vľavo | Bublina + Metriky vpravo] */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-5 lg:gap-x-10 lg:gap-y-6 items-center pt-7">
         {/* Vektorová scéna: fľaša Kofoly -> džbán + prúd vody */}
-        <div className="rounded-2xl border border-zinc-800/80 bg-[#0d0d0f] px-3 py-4 sm:px-5 sm:py-5">
+        <div className="lg:col-start-1 lg:row-span-2 rounded-2xl border border-zinc-800/80 bg-[#0d0d0f] px-3 py-4 sm:px-5 sm:py-5">
           <svg
             viewBox="0 0 460 250"
             fill="none"
@@ -208,7 +252,7 @@ export default function KofolaInflationDemo() {
               </clipPath>
             </defs>
 
-            {/* Fľaša Kofoly vľavo (jemne sa nakloní pri nalievaní) */}
+            {/* Fľaša Kofoly vľavo */}
             <g
               style={{
                 transform: pouringBottle ? 'rotate(11deg) translate(4px, -6px)' : 'rotate(0deg)',
@@ -223,12 +267,10 @@ export default function KofolaInflationDemo() {
                 stroke="#a8a29e"
                 strokeWidth="1.6"
               />
-              {/* Tmavý nápoj v spodnej časti fľaše */}
               <path
                 d="M 45 148 L 93 148 L 93 203 C 93 209 89 213 83 213 L 55 213 C 49 213 45 209 45 203 Z"
                 fill="#43200e"
               />
-              {/* Etiketa */}
               <rect x="44" y="128" width="50" height="28" rx="3" fill="#78350f" />
               <text
                 x="69"
@@ -320,7 +362,6 @@ export default function KofolaInflationDemo() {
 
             {/* Sklenený džbán v strede */}
             <g>
-              {/* Tekutina vnútri džbánu */}
               <g clipPath="url(#pitcher-interior)">
                 <rect
                   x="178"
@@ -334,7 +375,6 @@ export default function KofolaInflationDemo() {
                   }}
                 />
 
-                {/* Krémová pena na čistej Kofole */}
                 <rect
                   x="178"
                   y={liquidPhase === 'empty' ? 214 : isDiluted ? 58 : 152}
@@ -347,7 +387,6 @@ export default function KofolaInflationDemo() {
                   }}
                 />
 
-                {/* Stúpajúce bublinky v Kofole */}
                 <g
                   style={{
                     opacity: liquidPhase === 'empty' ? 0 : isDiluted ? 0.18 : 0.75,
@@ -361,7 +400,6 @@ export default function KofolaInflationDemo() {
                 </g>
               </g>
 
-              {/* Odmerná stupnica vnútri steny džbánu */}
               <line x1="298" y1="62" x2="311" y2="62" stroke={isDiluted ? '#93c5fd' : '#52525b'} strokeWidth="1.4" />
               <text
                 x="298"
@@ -388,7 +426,6 @@ export default function KofolaInflationDemo() {
                 0,3 l · poctivé
               </text>
 
-              {/* Obrys džbánu a uško */}
               <path
                 d="M 166 42 L 178 52 L 178 200 C 178 210 185 216 195 216 L 295 216 C 305 216 312 210 312 200 L 312 42 Z"
                 stroke="#d4d4d8"
@@ -405,92 +442,114 @@ export default function KofolaInflationDemo() {
           </svg>
         </div>
 
-        {/* Pravá strana: porovnanie objem vs. chuť + Dominikova živá chat bublina */}
-        <div>
-          <div className="grid grid-cols-2 gap-3 mb-6">
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-                Objem v džbáne
-              </div>
-              <div className="font-heading font-bold text-[22px] text-white mt-1 tabular-nums">
-                {liquidPhase === 'empty' ? '0,0 litra' : isDiluted ? '1,3 litra' : '0,3 litra'}
-              </div>
-              <div className="text-[12px] text-zinc-400 mt-0.5">
-                {liquidPhase === 'empty'
-                  ? 'prázdny džbán'
-                  : isDiluted
-                    ? '4x viac tekutiny'
-                    : '1 poctivý pohár'}
+        {/* Chat bublina: na mobile priamo pod džbánom v zornom poli, na desktope hneď vpravo hore */}
+        <div className="lg:col-start-2 lg:row-start-1 min-h-[126px] flex items-center">
+          {chatPhase === 'hidden' ? (
+            <div className="flex items-center gap-3.5 text-zinc-500 text-[13.5px]">
+              <img
+                src="/images/dominik-portrait.jpg"
+                alt="Dominik Žažo"
+                className="w-11 h-11 rounded-full object-cover border border-zinc-800 shrink-0 opacity-75"
+              />
+              <span>Nalievam prvý pohár...</span>
+            </div>
+          ) : (
+            <div className="w-full flex items-end gap-3.5 bubble-pop-in">
+              <img
+                src="/images/dominik-portrait.jpg"
+                alt="Dominik Žažo"
+                className="w-11 h-11 rounded-full object-cover border-2 border-brand shrink-0"
+              />
+              <div className="flex-1 min-h-[116px] rounded-2xl rounded-bl-sm border border-zinc-700 bg-zinc-900 px-5 py-4 flex flex-col justify-center">
+                {chatPhase === 'typing' ? (
+                  <div className="flex flex-col gap-2.5" aria-live="polite">
+                    <div className="text-[11px] font-medium text-brand">Dominik píše...</div>
+                    <div className="flex items-center gap-1.5 h-5">
+                      <span className="w-2 h-2 rounded-full bg-zinc-300 typing-dot-1" />
+                      <span className="w-2 h-2 rounded-full bg-zinc-300 typing-dot-2" />
+                      <span className="w-2 h-2 rounded-full bg-zinc-300 typing-dot-3" />
+                    </div>
+                  </div>
+                ) : (
+                  <div key={bubbleAct} className="bubble-msg-in" aria-live="polite">
+                    <div className="text-[11px] font-medium text-brand mb-1">Dominik</div>
+                    {bubbleAct === 2 ? (
+                      <>
+                        <p className="text-[16.5px] font-semibold text-white leading-snug">
+                          Zrazu máš plný džbán, ale piješ len zafarbenú vodu.
+                        </p>
+                        <p className="text-[14px] text-zinc-300 leading-relaxed mt-1.5">
+                          Presne takto riedi inflácia úspory na účte aj náš odpracovaný čas.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-[16.5px] font-semibold text-white leading-snug">
+                          Jeden poctivý pohár. Menej v džbáne, ale 100 % chuť.
+                        </p>
+                        <p className="text-[14px] text-zinc-300 leading-relaxed mt-1.5">
+                          Sleduj teraz, čo sa stane, keď do neho štát doleje liter vody.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
+          )}
+        </div>
 
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3.5">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-                Skutočná chuť
-              </div>
-              <div
-                className={`font-heading font-bold text-[22px] mt-1 tabular-nums ${
-                  isDiluted ? 'text-amber-300' : 'text-white'
-                }`}
-              >
-                {liquidPhase === 'empty' ? '0 %' : isDiluted ? '23 %' : '100 %'}
-              </div>
-              <div className="text-[12px] text-zinc-400 mt-0.5">
-                {liquidPhase === 'empty'
-                  ? 'čaká na naliatie'
-                  : isDiluted
-                    ? 'zafarbená voda'
-                    : 'plná čapovaná chuť'}
-              </div>
+        {/* Metriky: Objem vs. Skutočná chuť */}
+        <div className="lg:col-start-2 lg:row-start-2 grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+              Objem v džbáne
+            </div>
+            <div className="font-heading font-bold text-[22px] text-white mt-1 tabular-nums">
+              {liquidPhase === 'empty' ? '0,0 litra' : isDiluted ? '1,3 litra' : '0,3 litra'}
+            </div>
+            <div className="text-[12px] text-zinc-400 mt-0.5">
+              {liquidPhase === 'empty'
+                ? 'prázdny džbán'
+                : isDiluted
+                  ? '4x viac tekutiny'
+                  : '1 poctivý pohár'}
             </div>
           </div>
 
-          {/* Dominikova animovaná chat bublina (Dominik píše... -> text) */}
-          <div className="flex items-end gap-3.5">
-            <img
-              src="/images/dominik-portrait.jpg"
-              alt="Dominik Žažo"
-              className="w-11 h-11 rounded-full object-cover border border-zinc-700 shrink-0"
-            />
-            <div className="flex-1 min-h-[116px] rounded-2xl rounded-bl-sm border border-zinc-700/90 bg-zinc-900 px-5 py-4 flex flex-col justify-center">
-              {chatPhase === 'typing' ? (
-                <div className="flex flex-col gap-2.5" aria-live="polite">
-                  <div className="text-[11px] font-medium text-zinc-400">
-                    Dominik píše...
-                  </div>
-                  <div className="flex items-center gap-1.5 h-5">
-                    <span className="w-2 h-2 rounded-full bg-zinc-400 typing-dot-1" />
-                    <span className="w-2 h-2 rounded-full bg-zinc-400 typing-dot-2" />
-                    <span className="w-2 h-2 rounded-full bg-zinc-400 typing-dot-3" />
-                  </div>
-                </div>
-              ) : (
-                <div className="bubble-msg-in" aria-live="polite">
-                  <div className="text-[11px] font-medium text-zinc-400 mb-1">Dominik</div>
-                  {isDiluted ? (
-                    <>
-                      <p className="text-[17px] font-semibold text-white leading-snug">
-                        Ako asi bude chutiť? :)
-                      </p>
-                      <p className="text-[14.5px] text-zinc-300 leading-relaxed mt-1.5">
-                        Džbán je síce plný až po vrch, ale piješ len zafarbenú vodu.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-[17px] font-semibold text-white leading-snug">
-                        Menej v džbáne, ale plná chuť.
-                      </p>
-                      <p className="text-[14.5px] text-zinc-300 leading-relaxed mt-1.5">
-                        Klikni hore na Doliať vodu a pozri sa, čo spraví riedenie.
-                      </p>
-                    </>
-                  )}
-                </div>
-              )}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-4 py-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+              Skutočná chuť
+            </div>
+            <div
+              className={`font-heading font-bold text-[22px] mt-1 tabular-nums ${
+                isDiluted ? 'text-brand' : 'text-white'
+              }`}
+            >
+              {liquidPhase === 'empty' ? '0 %' : isDiluted ? '23 %' : '100 %'}
+            </div>
+            <div className="text-[12px] text-zinc-400 mt-0.5">
+              {liquidPhase === 'empty'
+                ? 'čaká na naliatie'
+                : isDiluted
+                  ? 'zafarbená voda'
+                  : 'plná čapovaná chuť'}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Logický mostík na reálne čísla Slovenska */}
+      <div className="mt-7 pt-5 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-[14px] text-zinc-400">
+          V realite takto <strong className="text-white font-semibold">10 000 €</strong> na účte od roku 2019 stratilo kúpnu silu na <strong className="text-brand font-semibold">6 933 €</strong> (Eurostat).
+        </p>
+        <Link
+          href="/bitcoinova-skola#inflacia"
+          className="text-[13.5px] font-semibold text-white hover:text-brand transition-colors whitespace-nowrap"
+        >
+          Pozrieť, koľko hodín práce zmizlo →
+        </Link>
       </div>
     </div>
   )

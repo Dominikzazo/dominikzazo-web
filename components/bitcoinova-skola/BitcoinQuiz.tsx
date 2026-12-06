@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   QUIZ_QUESTIONS,
-  SUBSTACK_SUBSCRIBE_URL,
   type QuizAnswers,
   type QuizQuestionKey,
   type QuizResult,
@@ -18,13 +17,43 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function SubstackAndCourseCard({
   youtubeCourseUrl,
   email,
+  firstName,
   primary,
 }: {
   youtubeCourseUrl: string
   email: string
+  firstName: string
   primary: boolean
 }) {
-  const substackHref = `${SUBSTACK_SUBSCRIBE_URL}?email=${encodeURIComponent(email)}&utm_source=dominikzazo.sk_kviz`
+  const [subState, setSubState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
+  const [subMsg, setSubMsg] = useState('')
+
+  async function handleOneClickSubscribe() {
+    if (subState === 'loading' || subState === 'ok') return
+    setSubState('loading')
+    setSubMsg('')
+    try {
+      const res = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          firstName: firstName.trim() || undefined,
+        }),
+      })
+      const data = await res.json()
+      if (data.ok) {
+        setSubState('ok')
+        setSubMsg(`Poslal som ti potvrdzovací e-mail na ${email.trim().toLowerCase()}.`)
+      } else {
+        setSubState('error')
+        setSubMsg(data.error || 'Nepodarilo sa prihlásiť. Skús to znova.')
+      }
+    } catch {
+      setSubState('error')
+      setSubMsg('Nepodarilo sa prihlásiť. Skús to znova.')
+    }
+  }
 
   return (
     <div
@@ -58,15 +87,31 @@ function SubstackAndCourseCard({
           <span aria-hidden="true">→</span>
         </a>
 
-        <a
-          href={substackHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 hover:border-neutral-900 bg-white px-5 py-3 text-[14px] font-semibold text-neutral-800 transition-colors"
+        <button
+          type="button"
+          onClick={handleOneClickSubscribe}
+          disabled={subState === 'loading' || subState === 'ok'}
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 hover:border-neutral-900 bg-white px-5 py-3 text-[14px] font-semibold text-neutral-800 transition-colors disabled:opacity-70 cursor-pointer"
         >
-          <span>Odoberať nedeľné zápisky</span>
-        </a>
+          <span>
+            {subState === 'loading'
+              ? 'Posielam...'
+              : subState === 'ok'
+                ? 'Potvrdzovací e-mail odoslaný'
+                : 'Odoberať nedeľné zápisky'}
+          </span>
+        </button>
       </div>
+      {subMsg && (
+        <p
+          role={subState === 'error' ? 'alert' : 'status'}
+          className={`mt-3 text-[13.5px] leading-relaxed ${
+            subState === 'error' ? 'text-red-600' : 'text-neutral-700'
+          }`}
+        >
+          {subMsg}
+        </p>
+      )}
     </div>
   )
 }
@@ -502,6 +547,7 @@ export default function BitcoinQuiz() {
                 <SubstackAndCourseCard
                   youtubeCourseUrl={result.youtubeCourseUrl}
                   email={email.trim().toLowerCase()}
+                  firstName={firstName.trim()}
                   primary={false}
                 />
               </>
@@ -510,6 +556,7 @@ export default function BitcoinQuiz() {
                 <SubstackAndCourseCard
                   youtubeCourseUrl={result.youtubeCourseUrl}
                   email={email.trim().toLowerCase()}
+                  firstName={firstName.trim()}
                   primary={true}
                 />
 

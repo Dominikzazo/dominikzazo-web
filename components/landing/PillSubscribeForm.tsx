@@ -17,7 +17,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export default function PillSubscribeForm({
   variant = 'light',
-  mode = 'substack',
+  mode = 'resend',
   inputId,
   buttonText = 'Odoberať zápisky',
 }: PillSubscribeFormProps) {
@@ -66,7 +66,7 @@ export default function PillSubscribeForm({
       const data = await res.json()
       if (data.ok) {
         setStatus('ok')
-        setMessage('Skontroluj si schránku, poslal som ti potvrdzovací e-mail.')
+        setMessage('Skontroluj si schránku, poslal som ti potvrdzovací e-mail. Jedným klikom ho potvrdíš.')
         setEmail('')
       } else {
         setStatus('error')

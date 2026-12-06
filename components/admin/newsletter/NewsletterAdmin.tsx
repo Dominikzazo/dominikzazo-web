@@ -513,6 +513,22 @@ export default function NewsletterAdmin() {
       </a>
 
       <a
+        href="/admin/newsletter/kontakty"
+        style={{
+          display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',
+          background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 14,
+          padding: '16px 18px', marginBottom: 18,
+        }}
+      >
+        <span style={{ fontSize: 24 }}>🟠</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>Bitcoinová škola: Kvíz & 30-min hovory</div>
+          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>Všetky žiadosti o hovor, odpovede z kvízu, odberatelia a CSV export</div>
+        </div>
+        <span style={{ color: COLORS.textMuted, fontSize: 18 }}>→</span>
+      </a>
+
+      <a
         href="/admin/newsletter/historia"
         style={{
           display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',

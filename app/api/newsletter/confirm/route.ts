@@ -3,16 +3,20 @@ import { readData, writeData } from '@/lib/newsletter/store'
 import { enroll, advance } from '@/lib/newsletter/engine'
 import { addToNewsletterAudience, sendSequenceEmail } from '@/lib/newsletter/notify'
 import { pingDiscord } from '@/lib/members/notify'
+import {
+  recordConfirmedNewsletterSubscriber,
+  sendOwnerNewSubscriberEmail,
+} from '@/lib/bitcoinova-skola/notify'
 
 export const runtime = 'nodejs'
 
 function page(title: string, sub: string, status = 200): Response {
   const html = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head>
-<body style="margin:0;background:#fafaf8;color:#1a1a1a;">
+<body style="margin:0;background:#ffffff;color:#171717;">
   <div style="max-width:460px;margin:16vh auto 0;padding:0 24px;text-align:center;">
-    <p style="font:400 26px/1.3 Georgia,serif;margin:0 0 12px;">${title}</p>
-    <p style="font:400 15px/1.7 Arial,sans-serif;color:#666;margin:0;">${sub}</p>
-    <p style="margin-top:28px;"><a href="https://dominikzazo.sk" style="color:#F7931A;text-decoration:none;font:400 14px/1 Arial,sans-serif;">← dominikzazo.sk</a></p>
+    <p style="font:700 28px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;margin:0 0 12px;letter-spacing:-0.02em;">${title}</p>
+    <p style="font:400 15px/1.7 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#525252;margin:0;">${sub}</p>
+    <p style="margin-top:28px;"><a href="https://dominikzazo.sk" style="color:#EA580C;text-decoration:none;font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;">← dominikzazo.sk</a></p>
   </div>
 </body></html>`
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
@@ -35,53 +39,79 @@ export async function GET(req: Request) {
   if (check.expired) {
     return page(
       'Odkaz vypršal.',
-      'Potvrdzovací link platí 7 dní. Prihlás sa prosím znova na dominikzazo.sk/newsletter.',
+      'Potvrdzovací link platí 7 dní. Prihlás sa prosím znova na dominikzazo.sk/zapisky.',
       410,
     )
   }
   if (!email || !check.ok) {
-    return page('Neplatný odkaz.', 'Skús kliknúť priamo z emailu, alebo mi napíš na ahoj@dominikzazo.sk.', 400)
+    return page(
+      'Neplatný odkaz.',
+      'Skús kliknúť priamo z e-mailu, alebo sa ozvi cez dominikzazo.sk/bitcoinova-skola#konzultacia.',
+      400,
+    )
   }
 
   try {
-    // 1) Pridaj do Resend audience (potvrdený súhlas)
-    await addToNewsletterAudience(email, firstName)
-
-    // 2) Enroll do drip sekvencie so záznamom súhlasu (GDPR dôkaz)
     const now = new Date()
+    const ip = clientIp(req)
+
+    // 1) Pridaj do Resend audience + ulož potvrdeného odberateľa do Redisu (aj keď nie je aktívna drip sekvencia)
+    await addToNewsletterAudience(email, firstName)
+    const subRecord = await recordConfirmedNewsletterSubscriber({
+      email,
+      firstName,
+      confirmedAt: now.toISOString(),
+      consentIp: ip,
+    })
+
+    // 2) Enroll do drip sekvencie so záznamom súhlasu (GDPR dôkaz), ak nejaká aktívna sekvencia existuje
     const before = await readData()
     let data = enroll(before, email, firstName, 'signup', now, {
       at: now.toISOString(),
-      ip: clientIp(req),
+      ip,
     })
 
-    // Idempotencia: ak už bol aktívny enrollment, enroll ho nevytvorí znova →
-    // neposielaj welcome ani nepinguj druhýkrát.
-    const isNew = data.enrollments.length > before.enrollments.length
-    if (!isNew) {
-      return page('Už si potvrdený. 🤍', 'Tvoje prihlásenie už platí — nič viac netreba. Prvý mail ti čoskoro príde.')
+    const enrolledNew = data.enrollments.length > before.enrollments.length
+    if (!subRecord.isNew && !enrolledNew) {
+      return page(
+        'Už si potvrdený.',
+        'Tvoje prihlásenie už platí, nič viac netreba. Ozvem sa ti v nedeľu.',
+      )
     }
 
-    // 3) Pošli welcome (email #0) hneď a posuň enrollment
-    const mine = data.enrollments.find((e) => e.email === email && e.status === 'active')
-    if (mine && new Date(mine.nextSendAt).getTime() <= now.getTime()) {
-      const seq = data.sequences.find((s) => s.id === mine.sequenceId)
-      const first = seq?.emails[mine.nextEmailIndex]
-      if (seq && first) {
-        await sendSequenceEmail(email, first.subject, first.body, first.imageUrl, {
-          seq: seq.id,
-          idx: mine.nextEmailIndex,
-        })
-        const advanced = advance(mine, seq, now)
-        data = { ...data, enrollments: data.enrollments.map((e) => (e === mine ? advanced : e)) }
+    // 3) Pošli welcome (email #0) hneď a posuň enrollment, ak sekvencia beží
+    if (enrolledNew) {
+      const mine = data.enrollments.find((e) => e.email === email && e.status === 'active')
+      if (mine && new Date(mine.nextSendAt).getTime() <= now.getTime()) {
+        const seq = data.sequences.find((s) => s.id === mine.sequenceId)
+        const first = seq?.emails[mine.nextEmailIndex]
+        if (seq && first) {
+          await sendSequenceEmail(email, first.subject, first.body, first.imageUrl, {
+            seq: seq.id,
+            idx: mine.nextEmailIndex,
+          })
+          const advanced = advance(mine, seq, now)
+          data = { ...data, enrollments: data.enrollments.map((e) => (e === mine ? advanced : e)) }
+        }
       }
+      await writeData(data)
     }
 
-    await writeData(data)
-    await pingDiscord(email, firstName || '')
-    return page('Potvrdené. 🤍', 'Vitaj. Prvý mail už letí k tebe. Píšem pomaly a úprimne — tak ako to tu máme radi.')
+    await Promise.allSettled([
+      pingDiscord(email, firstName || ''),
+      sendOwnerNewSubscriberEmail(email, firstName),
+    ])
+
+    return page(
+      'Potvrdené.',
+      'Vitaj pri nedeľných zápiskoch. Píšem pomaly a úprimne, tak ako to tu máme radi.',
+    )
   } catch (err) {
     console.error('newsletter confirm error', err)
-    return page('Niečo sa pokazilo.', 'Skús to prosím o chvíľu znova, alebo mi napíš na ahoj@dominikzazo.sk.', 500)
+    return page(
+      'Niečo sa pokazilo.',
+      'Skús to prosím o chvíľu znova, alebo mi napíš cez dominikzazo.sk/bitcoinova-skola#konzultacia.',
+      500,
+    )
   }
 }
