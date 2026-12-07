@@ -18,22 +18,23 @@ type Data = { emails: SentEmail[]; broadcasts: SentBroadcast[] }
 type KindFilter = 'all' | EmailKind
 const KIND_FILTERS: { value: KindFilter; label: string }[] = [
   { value: 'all', label: 'všetko' },
-  { value: 'drip', label: KIND_LABELS.drip },
   { value: 'broadcast', label: KIND_LABELS.broadcast },
+  { value: 'drip', label: KIND_LABELS.drip },
   { value: 'confirm', label: KIND_LABELS.confirm },
 ]
 
 function FilterChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       style={{
         padding: '5px 12px',
         borderRadius: 999,
         fontSize: 12,
-        fontWeight: active ? 500 : 400,
+        fontWeight: active ? 600 : 400,
         cursor: 'pointer',
-        background: active ? BTC_LIGHT : 'transparent',
+        background: active ? BTC_LIGHT : '#fff',
         border: `0.5px solid ${active ? BTC_BORDER : COLORS.border}`,
         color: active ? BTC : COLORS.textSecondary,
       }}
@@ -43,7 +44,6 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
   )
 }
 
-// Resend „last_event" → čitateľný štítok + farba.
 const EVENT_META: Record<string, { label: string; bg: string; fg: string }> = {
   sent: { label: 'odoslaný', bg: COLORS.surface0, fg: COLORS.textSecondary },
   delivered: { label: 'doručený', bg: COLORS.bgSuccess, fg: COLORS.textSuccess },
@@ -70,7 +70,7 @@ function Card({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function Historia({ initialData }: { initialData?: Data }) {
+export default function Historia({ initialData, embedded = false }: { initialData?: Data; embedded?: boolean }) {
   const [data, setData] = useState<Data | null>(initialData ?? null)
   const [err, setErr] = useState('')
   const [kind, setKind] = useState<KindFilter>('all')
@@ -94,30 +94,30 @@ export default function Historia({ initialData }: { initialData?: Data }) {
     return allEmails.filter(
       (e) =>
         (kind === 'all' || e.kind === kind) &&
-        (!needle || e.to.toLowerCase().includes(needle)),
+        (!needle || e.to.toLowerCase().includes(needle) || e.subject.toLowerCase().includes(needle)),
     )
   }, [allEmails, kind, q])
+
   const broadcasts = useMemo(
     () => [...(data?.broadcasts ?? [])].sort((a, b) => (b.sentAt || '').localeCompare(a.sentAt || '')),
     [data],
   )
 
-  // Týždenné čísla idú celému zoznamu, takže filter podľa adresy sa na ne
-  // nevzťahuje — pri hľadaní adresy ich schovávame.
   const showBroadcasts = (kind === 'all' || kind === 'broadcast') && !q.trim()
 
   return (
-    <div style={{ maxWidth: 640, margin: '0 auto', padding: '32px 20px 80px' }}>
-      <a href="/admin/newsletter" style={{ fontSize: 13, color: COLORS.textMuted, textDecoration: 'none' }}>
-        ← naspäť na newsletter
-      </a>
-      <h1 style={{ fontSize: 22, fontWeight: 500, color: COLORS.textPrimary, margin: '14px 0 4px' }}>História</h1>
-      <p style={{ fontSize: 13, color: COLORS.textSecondary, margin: '0 0 26px' }}>
-        Všetko, čo si odoslal — týždenné čísla aj jednotlivé maily zo sekvencií.
-      </p>
+    <div style={embedded ? undefined : { maxWidth: 640, margin: '0 auto', padding: '32px 20px 80px' }}>
+      {!embedded && (
+        <>
+          <h1 style={{ fontSize: 22, fontWeight: 600, color: COLORS.textPrimary, margin: '0 0 4px' }}>História</h1>
+          <p style={{ fontSize: 13, color: COLORS.textSecondary, margin: '0 0 22px' }}>
+            Všetky odoslané hromadné maily aj jednotlivé správy z Resendu.
+          </p>
+        </>
+      )}
 
       {err && <p style={{ fontSize: 13, color: COLORS.textDanger }}>{err}</p>}
-      {!data && !err && <p style={{ fontSize: 13, color: COLORS.textMuted }}>Načítavam…</p>}
+      {!data && !err && <p style={{ fontSize: 13, color: COLORS.textMuted }}>Načítavam históriu...</p>}
 
       {data && (
         <>
@@ -135,10 +135,10 @@ export default function Historia({ initialData }: { initialData?: Data }) {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Hľadaj podľa adresy…"
+            placeholder="Hľadať podľa adresy alebo predmetu..."
             style={{ ...inputStyle, marginBottom: 8 }}
           />
-          <p style={{ fontSize: 12, color: COLORS.textMuted, margin: '0 0 24px' }}>
+          <p style={{ fontSize: 12, color: COLORS.textMuted, margin: '0 0 22px' }}>
             {emails.length === allEmails.length
               ? `${allEmails.length} mailov`
               : `${emails.length} z ${allEmails.length} mailov`}
@@ -147,15 +147,17 @@ export default function Historia({ initialData }: { initialData?: Data }) {
           {showBroadcasts && (
             <>
               <h2 style={{ fontSize: 15, fontWeight: 600, color: COLORS.textPrimary, margin: '0 0 4px' }}>
-                🕊️ Nedeľné ticho
+                Hromadné maily
               </h2>
               <p style={{ fontSize: 12, color: COLORS.textMuted, margin: '0 0 12px' }}>
-                Týždenné čísla rozoslané celému zoznamu.
+                Zápisky rozoslané celému zoznamu odberateľov.
               </p>
               {broadcasts.length === 0 ? (
-                <p style={{ fontSize: 13, color: COLORS.textMuted, margin: '0 0 30px' }}>Zatiaľ žiadne odoslané číslo.</p>
+                <p style={{ fontSize: 13, color: COLORS.textMuted, margin: '0 0 28px' }}>
+                  Zatiaľ žiadny odoslaný hromadný mail.
+                </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 32 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
                   {broadcasts.map((b) => (
                     <Card key={b.id}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
@@ -171,10 +173,10 @@ export default function Historia({ initialData }: { initialData?: Data }) {
           )}
 
           <h2 style={{ fontSize: 15, fontWeight: 600, color: COLORS.textPrimary, margin: '0 0 4px' }}>
-            ✉ Odoslané maily
+            Jednotlivé doručené maily
           </h2>
           <p style={{ fontSize: 12, color: COLORS.textMuted, margin: '0 0 12px' }}>
-            Každý jeden mail — drip, potvrdzovacie aj týždenné. Stav je posledná udalosť z Resendu.
+            Potvrdzovacie, uvítacie aj testovacie maily. Stav pochádza priamo z Resendu.
           </p>
           {emails.length === 0 ? (
             <p style={{ fontSize: 13, color: COLORS.textMuted }}>

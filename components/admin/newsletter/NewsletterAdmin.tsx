@@ -1,8 +1,9 @@
 'use client'
-import { useEffect, useState } from 'react'
-import type { Sequence, SequenceEmail, SequenceTrigger } from '@/lib/newsletter/types'
+import { useEffect, useMemo, useState } from 'react'
+import type { Enrollment, EnrollmentStatus, NewsletterData, Sequence, SequenceEmail, SequenceTrigger } from '@/lib/newsletter/types'
+import { engagementFor } from '@/lib/newsletter/engagement'
 import EmailEditor from './EmailEditor'
-import { Btn, BTC, BTC_LIGHT, BTC_BORDER, COLORS, TRIGGER_LABELS, TRIGGER_OPTIONS, inputStyle, labelStyle } from './shared'
+import { Btn, BTC, COLORS, TRIGGER_LABELS, TRIGGER_OPTIONS, inputStyle, labelStyle } from './shared'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -10,7 +11,12 @@ function newId(): string {
   return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
 }
 
-// ---------- drobné kúsky UI ----------
+const STATUS_META: Record<EnrollmentStatus, { label: string; bg: string; fg: string }> = {
+  active: { label: 'aktívny', bg: COLORS.bgAccent, fg: COLORS.textAccent },
+  done: { label: 'dokončený', bg: COLORS.bgSuccess, fg: COLORS.textSuccess },
+  unsubscribed: { label: 'odhlásený', bg: COLORS.surface0, fg: COLORS.textMuted },
+  bounced: { label: 'bounce', bg: COLORS.bgDanger, fg: COLORS.textDanger },
+}
 
 function StepDot({ n, current }: { n: number; current: number }) {
   const done = current > n
@@ -62,24 +68,23 @@ function Stepper({ step }: { step: number }) {
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {
   return (
-    <div style={{ textAlign: 'center', padding: '56px 20px' }}>
-      <div style={{ fontSize: 40, marginBottom: 12 }}>✉</div>
-      <p style={{ fontWeight: 500, margin: '0 0 6px', color: COLORS.textPrimary }}>Žiadne sekvencie</p>
-      <p style={{ fontSize: 13, color: COLORS.textSecondary, margin: '0 0 22px' }}>
-        Vytvor svoju prvú email sériu krok za krokom s pomocou AI.
+    <div className="rounded-2xl border border-stone-200 bg-white text-center px-6 py-12">
+      <p className="font-semibold text-[15px] text-neutral-900 mb-1.5">Zatiaľ nemáš žiadnu uvítaciu sériu</p>
+      <p className="text-[13.5px] text-neutral-600 mb-5">
+        Keď budeš chcieť, vytvoríš si tu 1 alebo viac uvítacích mailov po potvrdení odberu.
       </p>
-      <Btn onClick={onCreate}>+ Vytvor prvú sekvenciu</Btn>
+      <Btn onClick={onCreate}>+ Vytvoriť prvú sériu</Btn>
     </div>
   )
 }
 
 function SeqCard({ seq, onEdit, onDelete }: { seq: Sequence; onEdit: () => void; onDelete: () => void }) {
   return (
-    <div style={{ background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 12, padding: '16px 18px' }}>
+    <div style={{ background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 14, padding: '16px 18px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: seq.emails?.length ? 10 : 0 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <p style={{ margin: 0, fontWeight: 500, fontSize: 14, color: COLORS.textPrimary }}>{seq.name}</p>
+            <p style={{ margin: 0, fontWeight: 600, fontSize: 14.5, color: COLORS.textPrimary }}>{seq.name}</p>
             {!seq.active && (
               <span style={{ fontSize: 10, fontWeight: 500, color: COLORS.textMuted, border: `0.5px solid ${COLORS.border}`, borderRadius: 5, padding: '1px 6px' }}>
                 neaktívna
@@ -102,8 +107,8 @@ function SeqCard({ seq, onEdit, onDelete }: { seq: Sequence; onEdit: () => void;
       {seq.emails?.length > 0 && (
         <div style={{ borderTop: `0.5px solid ${COLORS.border}`, paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {seq.emails.map((e, i) => (
-            <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12, color: COLORS.textSecondary, alignItems: 'center' }}>
-              <span style={{ color: BTC, fontWeight: 500, minWidth: 22 }}>#{i + 1}</span>
+            <div key={e.id} style={{ display: 'flex', gap: 8, fontSize: 12.5, color: COLORS.textSecondary, alignItems: 'center' }}>
+              <span style={{ color: BTC, fontWeight: 600, minWidth: 22 }}>#{i + 1}</span>
               <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.subject || '(bez predmetu)'}</span>
               <span style={{ flexShrink: 0 }}>{i === 0 ? 'hneď' : `+${e.delayDays}d`}</span>
             </div>
@@ -113,8 +118,6 @@ function SeqCard({ seq, onEdit, onDelete }: { seq: Sequence; onEdit: () => void;
     </div>
   )
 }
-
-// ---------- wizard kroky ----------
 
 function Step1({
   name,
@@ -134,10 +137,10 @@ function Step1({
   return (
     <div>
       <h2 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 500, color: COLORS.textPrimary }}>Základné info</h2>
-      <p style={{ margin: '0 0 22px', fontSize: 13, color: COLORS.textSecondary }}>Pomenuj sekvenciu a nastav kedy sa automaticky spustí.</p>
+      <p style={{ margin: '0 0 22px', fontSize: 13, color: COLORS.textSecondary }}>Pomenuj sériu a nastav, kedy sa spustí.</p>
       <div style={{ marginBottom: 16 }}>
-        <label style={labelStyle}>Názov sekvencie</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="napr. Welcome séria, Bitcoin 101…" style={inputStyle} />
+        <label style={labelStyle}>Názov série</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="napr. Uvítací mail, Bitcoin základy" style={inputStyle} />
       </div>
       <div style={{ marginBottom: 16 }}>
         <label style={labelStyle}>Kedy sa spustí?</label>
@@ -149,12 +152,12 @@ function Step1({
           ))}
         </select>
         <p style={{ margin: '6px 0 0', fontSize: 12, color: COLORS.textMuted }}>
-          Automaticky sa reálne spúšťajú len aktívne sekvencie s triggerom „po prihlásení na newsletter".
+          Automaticky sa spúšťajú aktívne série po potvrdení prihlásenia na newsletter.
         </p>
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: COLORS.textPrimary, cursor: 'pointer' }}>
         <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} style={{ width: 'auto', display: 'inline-block' }} />
-        Sekvencia je aktívna
+        Séria je aktívna
       </label>
     </div>
   )
@@ -227,6 +230,7 @@ function Step2({
               </div>
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 <button
+                  type="button"
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   style={{
@@ -243,6 +247,7 @@ function Step2({
                   ↑
                 </button>
                 <button
+                  type="button"
                   onClick={() => move(i, 1)}
                   disabled={i === emails.length - 1}
                   style={{
@@ -259,12 +264,14 @@ function Step2({
                   ↓
                 </button>
                 <button
+                  type="button"
                   onClick={() => onEdit(e.id)}
                   style={{ fontSize: 11, padding: '3px 8px', borderRadius: 5, border: 'none', background: COLORS.bgAccent, color: COLORS.textAccent, cursor: 'pointer' }}
                 >
                   Upraviť
                 </button>
                 <button
+                  type="button"
                   onClick={() => setEmails(emails.filter((x) => x.id !== e.id))}
                   style={{ fontSize: 11, padding: '3px 8px', borderRadius: 5, border: 'none', background: COLORS.bgDanger, color: COLORS.textDanger, cursor: 'pointer' }}
                 >
@@ -274,6 +281,7 @@ function Step2({
             </div>
           ))}
           <button
+            type="button"
             onClick={() => onEdit('new')}
             style={{ width: '100%', padding: '9px', border: `1px dashed ${COLORS.borderStrong}`, borderRadius: 10, background: 'none', fontSize: 12, color: COLORS.textMuted, cursor: 'pointer' }}
           >
@@ -322,8 +330,6 @@ function Step3({ name, trigger, active, emails }: { name: string; trigger: Seque
   )
 }
 
-// ---------- wizard ----------
-
 function Wizard({
   initial,
   onSave,
@@ -347,8 +353,6 @@ function Wizard({
       <EmailEditor
         email={existing}
         idx={idx}
-        seqName={name}
-        prevEmails={emails.filter((e) => e.id !== emailEdit)}
         onSave={(draft) => {
           if (emailEdit === 'new') {
             setEmails([...emails, { ...draft, id: newId() }])
@@ -365,8 +369,8 @@ function Wizard({
   const canNext = step === 1 ? name.trim().length > 0 : true
 
   return (
-    <div style={{ padding: '20px 16px', maxWidth: 560, margin: '0 auto' }}>
-      <button onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.textSecondary, fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 18 }}>
+    <div style={{ padding: '24px 16px', maxWidth: 560, margin: '0 auto' }}>
+      <button type="button" onClick={onBack} style={{ background: 'none', border: 'none', color: COLORS.textSecondary, fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 18 }}>
         ← Späť
       </button>
       <Stepper step={step} />
@@ -384,17 +388,15 @@ function Wizard({
             Ďalej →
           </Btn>
         ) : (
-          <Btn onClick={() => onSave({ id: initial?.id ?? newId(), name, trigger, active, emails })}>Uložiť sekvenciu</Btn>
+          <Btn onClick={() => onSave({ id: initial?.id ?? newId(), name, trigger, active, emails })}>Uložiť sériu</Btn>
         )}
       </div>
     </div>
   )
 }
 
-// ---------- root ----------
-
 export default function NewsletterAdmin() {
-  const [sequences, setSequences] = useState<Sequence[] | null>(null)
+  const [data, setData] = useState<NewsletterData | null>(null)
   const [loadErr, setLoadErr] = useState('')
   const [screen, setScreen] = useState<'list' | 'wizard'>('list')
   const [editId, setEditId] = useState<string | null>(null)
@@ -403,19 +405,19 @@ export default function NewsletterAdmin() {
   useEffect(() => {
     let cancelled = false
     fetch('/api/admin/newsletter')
-      .then((r) => r.json())
-      .then((d) => {
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: NewsletterData) => {
         if (cancelled) return
-        if (Array.isArray(d.sequences)) setSequences(d.sequences)
-        else {
-          setSequences([])
-          setLoadErr('Neočakávaná odpoveď servera.')
-        }
+        setData({
+          sequences: Array.isArray(d.sequences) ? d.sequences : [],
+          enrollments: Array.isArray(d.enrollments) ? d.enrollments : [],
+          events: Array.isArray(d.events) ? d.events : [],
+        })
       })
       .catch(() => {
         if (!cancelled) {
-          setSequences([])
-          setLoadErr('Nepodarilo sa načítať sekvencie.')
+          setData({ sequences: [], enrollments: [], events: [] })
+          setLoadErr('Nepodarilo sa načítať uvítacie série.')
         }
       })
     return () => {
@@ -423,8 +425,23 @@ export default function NewsletterAdmin() {
     }
   }, [])
 
+  const seqById = useMemo(() => {
+    const m = new Map<string, Sequence>()
+    for (const s of data?.sequences ?? []) m.set(s.id, s)
+    return m
+  }, [data])
+
+  const enrollments = useMemo(() => {
+    if (!data) return []
+    return [...data.enrollments].sort(
+      (a, b) => new Date(b.enrolledAt).getTime() - new Date(a.enrolledAt).getTime(),
+    )
+  }, [data])
+
   async function persist(updated: Sequence[]) {
-    setSequences(updated)
+    setData((prev) =>
+      prev ? { ...prev, sequences: updated } : { sequences: updated, enrollments: [], events: [] },
+    )
     setSaveState('saving')
     try {
       const res = await fetch('/api/admin/newsletter', {
@@ -440,9 +457,15 @@ export default function NewsletterAdmin() {
     }
   }
 
-  if (sequences === null) {
-    return <div style={{ padding: 40, textAlign: 'center', color: COLORS.textMuted, fontSize: 13 }}>Načítavam…</div>
+  if (data === null) {
+    return (
+      <main className="max-w-3xl mx-auto px-5 py-10">
+        <p className="text-[14px] text-stone-500">Načítavam...</p>
+      </main>
+    )
   }
+
+  const sequences = data.sequences
 
   if (screen === 'wizard') {
     const existing = editId ? sequences.find((s) => s.id === editId) ?? null : null
@@ -463,12 +486,23 @@ export default function NewsletterAdmin() {
     )
   }
 
+  function engagementOf(e: Enrollment) {
+    if (!data) return null
+    const lastIdx = e.nextEmailIndex - 1
+    if (lastIdx < 0) return null
+    return engagementFor(data, e.email, `${e.sequenceId}:${lastIdx}`)
+  }
+
   return (
-    <div style={{ padding: '20px 16px', maxWidth: 620, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 }}>
+    <main className="max-w-3xl mx-auto px-5 py-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 style={{ margin: 0, fontSize: 19, fontWeight: 500, color: COLORS.textPrimary }}>✉ Email sekvencie</h1>
-          <p style={{ margin: '2px 0 0', fontSize: 13, color: COLORS.textSecondary }}>Automatické série emailov pre tvojich odberateľov</p>
+          <h1 className="font-heading font-bold text-[26px] tracking-[-0.02em] text-neutral-900">
+            Uvítacie maily
+          </h1>
+          <p className="text-[14px] text-neutral-600 mt-1">
+            Automatické emailové série po potvrdení prihlásenia (cron beží denne o 8:00).
+          </p>
         </div>
         <Btn
           onClick={() => {
@@ -476,83 +510,19 @@ export default function NewsletterAdmin() {
             setScreen('wizard')
           }}
         >
-          + Nová
+          + Nová séria
         </Btn>
       </div>
 
-      <a
-        href="/admin/newsletter/tyzdenne"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',
-          background: BTC_LIGHT, border: `0.5px solid ${BTC_BORDER}`, borderRadius: 14,
-          padding: '16px 18px', marginBottom: 18,
-        }}
-      >
-        <span style={{ fontSize: 24 }}>🕊️</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>Napíš týždenné číslo → „Nedeľné ticho"</div>
-          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>1 myšlienka · 1 krok · 1 otázka — pošli celému zoznamu</div>
-        </div>
-        <span style={{ color: BTC, fontSize: 18 }}>→</span>
-      </a>
-
-      <a
-        href="/admin/newsletter/odberatelia"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',
-          background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 14,
-          padding: '16px 18px', marginBottom: 18,
-        }}
-      >
-        <span style={{ fontSize: 24 }}>👥</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>Odberatelia</div>
-          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>Kto je v sekvencii, kde sa nachádza a kedy mu ide ďalší mail</div>
-        </div>
-        <span style={{ color: COLORS.textMuted, fontSize: 18 }}>→</span>
-      </a>
-
-      <a
-        href="/admin/newsletter/kontakty"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',
-          background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 14,
-          padding: '16px 18px', marginBottom: 18,
-        }}
-      >
-        <span style={{ fontSize: 24 }}>🟠</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>Bitcoinová škola: Kvíz & 30-min hovory</div>
-          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>Všetky žiadosti o hovor, odpovede z kvízu, odberatelia a CSV export</div>
-        </div>
-        <span style={{ color: COLORS.textMuted, fontSize: 18 }}>→</span>
-      </a>
-
-      <a
-        href="/admin/newsletter/historia"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 14, textDecoration: 'none',
-          background: COLORS.surface2, border: `0.5px solid ${COLORS.border}`, borderRadius: 14,
-          padding: '16px 18px', marginBottom: 18,
-        }}
-      >
-        <span style={{ fontSize: 24 }}>🗂️</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>História</div>
-          <div style={{ fontSize: 12, color: COLORS.textSecondary, marginTop: 2 }}>Všetko, čo si odoslal — týždenné čísla aj jednotlivé maily</div>
-        </div>
-        <span style={{ color: COLORS.textMuted, fontSize: 18 }}>→</span>
-      </a>
-
-      {loadErr && <p style={{ margin: '0 0 14px', fontSize: 12, color: COLORS.textDanger }}>{loadErr}</p>}
-      {saveState === 'saving' && <p style={{ margin: '0 0 14px', fontSize: 12, color: COLORS.textMuted }}>Ukladám…</p>}
-      {saveState === 'saved' && <p style={{ margin: '0 0 14px', fontSize: 12, color: COLORS.textSuccess }}>✓ Uložené</p>}
-      {saveState === 'error' && <p style={{ margin: '0 0 14px', fontSize: 12, color: COLORS.textDanger }}>Uloženie zlyhalo. Skús to znova.</p>}
+      {loadErr && <p className="text-[13px] text-red-600 mb-4">{loadErr}</p>}
+      {saveState === 'saving' && <p className="text-[13px] text-stone-500 mb-4">Ukladám...</p>}
+      {saveState === 'saved' && <p className="text-[13px] text-emerald-700 mb-4">Uložené.</p>}
+      {saveState === 'error' && <p className="text-[13px] text-red-600 mb-4">Uloženie zlyhalo. Skús to znova.</p>}
 
       {sequences.length === 0 ? (
         <EmptyState onCreate={() => setScreen('wizard')} />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="space-y-3">
           {sequences.map((s) => (
             <SeqCard
               key={s.id}
@@ -566,6 +536,53 @@ export default function NewsletterAdmin() {
           ))}
         </div>
       )}
-    </div>
+
+      {enrollments.length > 0 && (
+        <section className="mt-10">
+          <h2 className="font-heading font-bold text-[17px] text-neutral-900 mb-1">
+            Ľudia v uvítacích sériách ({enrollments.length})
+          </h2>
+          <p className="text-[13px] text-stone-500 mb-4">
+            Kto práve dostáva automatické maily a v akom je kroku.
+          </p>
+          <div className="space-y-2.5">
+            {enrollments.map((e, i) => {
+              const seq = seqById.get(e.sequenceId)
+              const total = seq?.emails.length ?? 0
+              const received = Math.min(e.nextEmailIndex, total)
+              const st = STATUS_META[e.status]
+              const eng = engagementOf(e)
+              return (
+                <div
+                  key={`${e.email}-${e.sequenceId}-${i}`}
+                  className="rounded-2xl border border-stone-200 bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-[14.5px] font-medium text-neutral-900">{e.email}</div>
+                    <div className="text-[12.5px] text-stone-500 mt-0.5">
+                      {seq?.name || 'séria'} · postup {received}/{total}
+                      {eng?.opened ? ' · otvoril' : ''}
+                      {eng?.clicked ? ' · klikol' : ''}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 500,
+                      background: st.bg,
+                      color: st.fg,
+                    }}
+                  >
+                    {st.label}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+    </main>
   )
 }

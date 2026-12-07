@@ -32,8 +32,8 @@ export function classifyEmail(subject: string, ctx: ClassifyContext): EmailKind 
 }
 
 export const KIND_LABELS: Record<EmailKind, string> = {
-  drip: 'sekvencia',
-  broadcast: 'Nedeľné ticho',
+  drip: 'uvítacia séria',
+  broadcast: 'hromadný mail',
   confirm: 'potvrdenie',
   other: 'iné',
 }

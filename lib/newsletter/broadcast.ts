@@ -56,7 +56,7 @@ export async function sendBroadcastIssue(
     audienceId,
     from: FROM,
     subject: issue.subject,
-    name: `Nedeľné ticho — ${issue.subject}`,
+    name: `Zápisky: ${issue.subject}`,
     html: renderIssueHtml(issue, NAME_MERGE, avatar, RESEND_UNSUB),
     text: renderIssueText(issue, NAME_MERGE, RESEND_UNSUB),
     send: true,

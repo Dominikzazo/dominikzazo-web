@@ -8,15 +8,11 @@ type DraftEmail = Pick<SequenceEmail, 'subject' | 'body' | 'delayDays' | 'imageU
 export default function EmailEditor({
   email,
   idx,
-  seqName,
-  prevEmails,
   onSave,
   onBack,
 }: {
   email: SequenceEmail | null
   idx: number
-  seqName: string
-  prevEmails: SequenceEmail[]
   onSave: (draft: DraftEmail) => void
   onBack: () => void
 }) {
@@ -25,44 +21,9 @@ export default function EmailEditor({
   const [delayDays, setDelayDays] = useState(email?.delayDays ?? (idx === 0 ? 0 : 3))
   const [imageUrl, setImageUrl] = useState(email?.imageUrl ?? '')
 
-  const [aiOpen, setAiOpen] = useState(false)
-  const [aiTopic, setAiTopic] = useState('')
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiErr, setAiErr] = useState('')
-
   const [imgUploading, setImgUploading] = useState(false)
   const [imgErr, setImgErr] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  async function generate() {
-    if (!aiTopic.trim()) return
-    setAiLoading(true)
-    setAiErr('')
-    try {
-      const res = await fetch('/api/admin/newsletter/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: aiTopic,
-          index: idx,
-          seqName,
-          prevSubjects: prevEmails.map((e) => e.subject),
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setAiErr(data.error || 'Generovanie zlyhalo. Skontroluj pripojenie.')
-      } else {
-        setSubject(data.subject || '')
-        setBody(data.body || '')
-        setAiOpen(false)
-        setAiTopic('')
-      }
-    } catch {
-      setAiErr('Generovanie zlyhalo. Skontroluj pripojenie.')
-    }
-    setAiLoading(false)
-  }
 
   async function onImagePick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -70,7 +31,6 @@ export default function EmailEditor({
     setImgErr('')
     setImgUploading(true)
     try {
-      // Server-side upload do public Blobu (obrázok musí byť verejný pre email).
       const fd = new FormData()
       fd.append('file', file)
       const res = await fetch('/api/admin/newsletter/upload-image', { method: 'POST', body: fd })
@@ -86,8 +46,9 @@ export default function EmailEditor({
   }
 
   return (
-    <div style={{ padding: '20px 16px', maxWidth: 560, margin: '0 auto' }}>
+    <div style={{ padding: '24px 16px', maxWidth: 560, margin: '0 auto' }}>
       <button
+        type="button"
         onClick={onBack}
         style={{ background: 'none', border: 'none', color: COLORS.textSecondary, fontSize: 13, cursor: 'pointer', padding: 0, marginBottom: 18 }}
       >
@@ -118,11 +79,11 @@ export default function EmailEditor({
 
         {idx === 0 ? (
           <div style={{ background: BTC_LIGHT, border: `0.5px solid ${BTC_BORDER}`, borderRadius: 8, padding: '9px 13px', marginBottom: 16, fontSize: 12, color: COLORS.textSecondary }}>
-            Prvý email odíde hneď po triggeri.
+            Prvý email odíde hneď po potvrdení prihlásenia.
           </div>
         ) : (
           <div style={{ marginBottom: 16 }}>
-            <label style={labelStyle}>Oneskorenie (dni po predošlom emaily)</label>
+            <label style={labelStyle}>Oneskorenie (dni po predošlom emaile)</label>
             <input
               type="number"
               min={1}
@@ -139,15 +100,13 @@ export default function EmailEditor({
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            placeholder="napr. Vitaj. Toto je prvý krok."
+            placeholder="napr. Vitaj pri mojich zápiskoch"
             style={inputStyle}
           />
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 500, color: COLORS.textPrimary }}>Obrázok (nepovinné)</label>
-          </div>
+          <label style={labelStyle}>Obrázok (nepovinné)</label>
           {imageUrl ? (
             <div style={{ position: 'relative', display: 'inline-block' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -157,6 +116,7 @@ export default function EmailEditor({
                 style={{ maxWidth: '100%', maxHeight: 160, borderRadius: 8, border: `0.5px solid ${COLORS.border}`, display: 'block' }}
               />
               <button
+                type="button"
                 onClick={() => setImageUrl('')}
                 aria-label="Odstrániť obrázok"
                 style={{
@@ -180,61 +140,31 @@ export default function EmailEditor({
           ) : (
             <div>
               <input ref={fileInputRef} type="file" accept="image/*" onChange={onImagePick} disabled={imgUploading} style={{ fontSize: 12 }} />
-              {imgUploading && <p style={{ margin: '6px 0 0', fontSize: 12, color: COLORS.textMuted }}>Nahrávam…</p>}
+              {imgUploading && <p style={{ margin: '6px 0 0', fontSize: 12, color: COLORS.textMuted }}>Nahrávam...</p>}
               {imgErr && <p style={{ margin: '6px 0 0', fontSize: 12, color: COLORS.textDanger }}>{imgErr}</p>}
             </div>
           )}
         </div>
 
-        <div style={{ marginBottom: aiOpen ? 14 : 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 500, color: COLORS.textPrimary }}>Text emailu</label>
-            <Btn
-              variant="ai"
-              small
-              onClick={() => {
-                setAiOpen(!aiOpen)
-                setAiErr('')
-              }}
-            >
-              {aiOpen ? '× Zatvoriť AI' : '✨ AI asistent'}
-            </Btn>
-          </div>
+        <div>
+          <label style={labelStyle}>Text emailu</label>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Napíš text emailu…"
-            rows={7}
+            placeholder="Napíš text emailu svojím hlasom..."
+            rows={8}
             style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }}
           />
         </div>
-
-        {aiOpen && (
-          <div style={{ background: BTC_LIGHT, border: `0.5px solid ${BTC_BORDER}`, borderRadius: 10, padding: '14px 16px', marginTop: 4 }}>
-            <p style={{ margin: '0 0 3px', fontSize: 13, fontWeight: 500, color: COLORS.textPrimary }}>Popíš tému emailu</p>
-            <p style={{ margin: '0 0 10px', fontSize: 12, color: COLORS.textSecondary }}>
-              Konkrétna inšpirácia, príbeh, téma. AI napíše v tvojom tóne — bez hype, bez vágnych viet.
-            </p>
-            <textarea
-              value={aiTopic}
-              onChange={(e) => setAiTopic(e.target.value)}
-              placeholder="napr. 'inflácia zjedla rodičom úspory — prečo to bolí a čo s tým urobiť'"
-              rows={3}
-              style={{ ...inputStyle, marginBottom: 10, fontSize: 13, resize: 'vertical' }}
-            />
-            {aiErr && <p style={{ margin: '0 0 8px', fontSize: 12, color: COLORS.textDanger }}>{aiErr}</p>}
-            <Btn onClick={generate} disabled={!aiTopic.trim() || aiLoading}>
-              {aiLoading ? 'Generujem…' : '→ Vygeneruj'}
-            </Btn>
-          </div>
-        )}
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <Btn variant="ghost" onClick={onBack}>
           Zrušiť
         </Btn>
-        <Btn onClick={() => onSave({ subject, body, delayDays, imageUrl: imageUrl || undefined })}>Uložiť email</Btn>
+        <Btn onClick={() => onSave({ subject, body, delayDays, imageUrl: imageUrl || undefined })}>
+          Uložiť email
+        </Btn>
       </div>
     </div>
   )

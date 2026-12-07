@@ -13,7 +13,7 @@ export function footerHtml(unsubUrl?: string): string {
     ? `<a href="${esc(unsubUrl)}" style="color:#8f8b82;text-decoration:underline;">Odhlásiť sa</a>`
     : 'Odhlásiť sa? Stačí odpísať na tento mail.'
   return `<p style="margin:0;font:400 13px/1.7 Arial,sans-serif;color:#a5a29c;">
-      Odpíš mi pokojne — čítam všetko.<br/>
+      Odpíš mi pokojne, čítam všetko.<br/>
       Dostal si tento email, lebo si sa prihlásil na <a href="https://dominikzazo.sk" style="color:#a5a29c;text-decoration:underline;">dominikzazo.sk</a>. ${unsub}<br/>
       Dominik Žažo${POSTAL ? ` · ${esc(POSTAL)}` : ''}
     </p>`
@@ -21,5 +21,5 @@ export function footerHtml(unsubUrl?: string): string {
 
 export function footerText(unsubUrl?: string): string {
   const unsub = unsubUrl ? `\nOdhlásiť sa: ${unsubUrl}` : '\nOdhlásiť sa: napíš mi späť na tento mail.'
-  return `Odpíš mi pokojne — čítam všetko.\nDominik Žažo · dominikzazo.sk${POSTAL ? ` · ${POSTAL}` : ''}${unsub}`
+  return `Odpíš mi pokojne, čítam všetko.\nDominik Žažo · dominikzazo.sk${POSTAL ? ` · ${POSTAL}` : ''}${unsub}`
 }

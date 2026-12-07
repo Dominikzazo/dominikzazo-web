@@ -13,6 +13,7 @@ const OWNER_EMAIL = process.env.CONTACT_NOTIFY_EMAIL || 'zazodominik@gmail.com'
 const QUIZ_LEADS_KEY = 'bs:quiz:leads'
 const CONSULTATIONS_KEY = 'bs:consultations'
 const SUBSCRIBERS_HASH_KEY = 'newsletter:subscribers'
+const HANDLED_LEADS_HASH_KEY = 'bs:leads:handled'
 
 export interface QuizLeadRecord {
   firstName: string
@@ -111,6 +112,36 @@ export async function readConsultationRequests(limit = 200): Promise<Consultatio
   } catch (err) {
     console.error('[bitcoinova-skola] readConsultationRequests failed', err)
     return []
+  }
+}
+
+export async function readHandledLeadKeys(): Promise<string[]> {
+  const redis = redisClient()
+  if (!redis) return []
+  try {
+    const map = await redis.hgetall<Record<string, unknown>>(HANDLED_LEADS_HASH_KEY)
+    if (!map) return []
+    return Object.keys(map)
+  } catch (err) {
+    console.error('[bitcoinova-skola] readHandledLeadKeys failed', err)
+    return []
+  }
+}
+
+export async function setLeadHandled(leadKey: string, handled: boolean): Promise<boolean> {
+  const redis = redisClient()
+  const key = leadKey.trim().slice(0, 320)
+  if (!redis || !key) return false
+  try {
+    if (handled) {
+      await redis.hset(HANDLED_LEADS_HASH_KEY, { [key]: new Date().toISOString() })
+    } else {
+      await redis.hdel(HANDLED_LEADS_HASH_KEY, key)
+    }
+    return true
+  } catch (err) {
+    console.error('[bitcoinova-skola] setLeadHandled failed', err)
+    return false
   }
 }
 
@@ -272,14 +303,14 @@ export async function sendOwnerNewSubscriberEmail(
       to: [OWNER_EMAIL],
       replyTo: email,
       subject: `Nový odberateľ zápiskov: ${email}`,
-      text: `Máš nového potvrdeného odberateľa na dominikzazo.sk:\n\nE-mail: ${email}\n${firstName ? `Meno: ${firstName}\n` : ''}Potvrdené: ${new Date().toISOString()}\n\nPrehľad v admine: ${SITE}/admin/newsletter/kontakty?tab=subscribers`,
+      text: `Máš nového potvrdeného odberateľa na dominikzazo.sk:\n\nE-mail: ${email}\n${firstName ? `Meno: ${firstName}\n` : ''}Potvrdené: ${new Date().toISOString()}\n\nPrehľad v admine: ${SITE}/admin/kontakty?tab=subscribers`,
       html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;">
         <h2 style="margin:0 0 10px;">Nový potvrdený odberateľ zápiskov</h2>
         <p style="margin:0 0 12px;"><strong>E-mail:</strong> ${esc(email)}<br/>
         ${firstName ? `<strong>Meno:</strong> ${esc(firstName)}<br/>` : ''}
         <strong>Zdroj:</strong> dominikzazo.sk</p>
         <p style="margin:0;font-size:13px;color:#525252;">
-          Prehľad v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=subscribers" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=subscribers</a>
+          Prehľad v admine: <a href="${esc(SITE)}/admin/kontakty?tab=subscribers" style="color:#EA580C;">${esc(SITE)}/admin/kontakty?tab=subscribers</a>
         </p>
       </div>`,
     })
@@ -315,7 +346,7 @@ Odpovede:
 - Úschova: ${record.answers.custody}
 - Priorita: ${record.answers.priority}
 
-Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty?tab=quiz`,
+Všetky kontakty nájdeš aj v admine: ${SITE}/admin/kontakty?tab=quiz`,
       html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;max-width:560px;">
         <h2 style="margin:0 0 12px;">Nový výsledok Bitcoin kvízu</h2>
         <p style="margin:0 0 14px;">
@@ -333,7 +364,7 @@ Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty?tab=qui
           <div><strong>Priorita:</strong> ${esc(record.answers.priority)}</div>
         </div>
         <p style="margin:16px 0 0;font-size:13px;color:#525252;">
-          Prehľad kontaktov v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=quiz" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=quiz</a>
+          Prehľad kontaktov v admine: <a href="${esc(SITE)}/admin/kontakty?tab=quiz" style="color:#EA580C;">${esc(SITE)}/admin/kontakty?tab=quiz</a>
         </p>
       </div>`,
     })
@@ -523,7 +554,7 @@ export async function handleConsultationRequest(
             to: [OWNER_EMAIL],
             replyTo: record.email,
             subject: `Nová žiadosť o 30-min hovor: ${record.name}`,
-            text: `Meno: ${record.name}\nE-mail: ${record.email}\n${record.quizProfile ? `Profil z kvízu: ${record.quizProfile}\n` : ''}\nSpráva:\n${record.message}\n\nPrehľad v admine: ${SITE}/admin/newsletter/kontakty?tab=consultations`,
+            text: `Meno: ${record.name}\nE-mail: ${record.email}\n${record.quizProfile ? `Profil z kvízu: ${record.quizProfile}\n` : ''}\nSpráva:\n${record.message}\n\nPrehľad v admine: ${SITE}/admin/kontakty?tab=consultations`,
             html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;">
               <h2 style="margin:0 0 12px;">Nová žiadosť o 30-minútový hovor</h2>
               <p><strong>Meno:</strong> ${esc(record.name)}<br/>
@@ -531,7 +562,7 @@ export async function handleConsultationRequest(
               ${record.quizProfile ? `<strong>Profil z kvízu:</strong> ${esc(record.quizProfile)}` : ''}</p>
               <div style="padding:14px;background:#f5f5f4;border-radius:10px;white-space:pre-wrap;">${esc(record.message)}</div>
               <p style="margin:14px 0 0;font-size:13px;color:#525252;">
-                Prehľad v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=consultations" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=consultations</a>
+                Prehľad v admine: <a href="${esc(SITE)}/admin/kontakty?tab=consultations" style="color:#EA580C;">${esc(SITE)}/admin/kontakty?tab=consultations</a>
               </p>
             </div>`,
           })

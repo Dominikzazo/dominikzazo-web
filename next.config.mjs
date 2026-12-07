@@ -8,18 +8,38 @@ const nextConfig = {
         statusCode: 301,
       },
       {
-        source: '/admin/kontakty',
-        destination: '/admin/newsletter/kontakty',
+        source: '/admin/newsletter',
+        destination: '/admin/sekvencie',
+        permanent: false,
+      },
+      {
+        source: '/admin/newsletter/kontakty',
+        destination: '/admin/kontakty',
+        permanent: false,
+      },
+      {
+        source: '/admin/newsletter/odberatelia',
+        destination: '/admin/kontakty?tab=subscribers',
+        permanent: false,
+      },
+      {
+        source: '/admin/newsletter/tyzdenne',
+        destination: '/admin/poslat',
+        permanent: false,
+      },
+      {
+        source: '/admin/newsletter/historia',
+        destination: '/admin/poslat?view=historia',
         permanent: false,
       },
       {
         source: '/admin/odberatelia',
-        destination: '/admin/newsletter/kontakty?tab=subscribers',
+        destination: '/admin/kontakty?tab=subscribers',
         permanent: false,
       },
       {
         source: '/admin/kviz',
-        destination: '/admin/newsletter/kontakty?tab=quiz',
+        destination: '/admin/kontakty?tab=quiz',
         permanent: false,
       },
     ]

@@ -24,7 +24,7 @@ export function renderEmailText(body: string, unsubscribeUrl?: string): string {
     .split('\n')
     .map((l) => linkifyText(l))
     .join('\n')
-  return `${plain}\n\n— Dominik\n\n${footerText(unsubscribeUrl)}`
+  return `${plain}\n\nDominik\n\n${footerText(unsubscribeUrl)}`
 }
 
 export function renderEmailHtml(
@@ -52,7 +52,7 @@ export function renderEmailHtml(
         <tr><td style="padding-top:28px;">
           ${image}
           ${lines(body)}
-          <p style="margin:24px 0 0;font:italic 18px/1.3 Georgia,serif;color:#b07d1e;">— Dominik</p>
+          <p style="margin:24px 0 0;font:600 15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#171717;">Dominik</p>
         </td></tr>
 
         <tr><td style="padding:32px 0 0;">

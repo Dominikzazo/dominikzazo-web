@@ -3,7 +3,9 @@ import { getMember } from '@/lib/members/session'
 import {
   readConfirmedNewsletterSubscribers,
   readConsultationRequests,
+  readHandledLeadKeys,
   readQuizLeads,
+  setLeadHandled,
 } from '@/lib/bitcoinova-skola/notify'
 
 export const runtime = 'nodejs'
@@ -29,10 +31,11 @@ export async function GET(req: Request) {
   const url = new URL(req.url)
   const exportKind = url.searchParams.get('export')
 
-  const [quizLeads, consultations, subscribers] = await Promise.all([
+  const [quizLeads, consultations, subscribers, handledKeys] = await Promise.all([
     readQuizLeads(),
     readConsultationRequests(),
     readConfirmedNewsletterSubscribers(),
+    readHandledLeadKeys(),
   ])
 
   if (exportKind === 'quiz') {
@@ -87,5 +90,28 @@ export async function GET(req: Request) {
     })
   }
 
-  return NextResponse.json({ quizLeads, consultations, subscribers })
+  return NextResponse.json({ quizLeads, consultations, subscribers, handledKeys })
+}
+
+export async function PATCH(req: Request) {
+  const m = await getMember()
+  if (!m.isAdmin) {
+    return NextResponse.json({ error: 'Neautorizovaný prístup.' }, { status: 401 })
+  }
+
+  let body: { key?: unknown; handled?: unknown }
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Neplatná požiadavka.' }, { status: 400 })
+  }
+
+  const key = typeof body.key === 'string' ? body.key.trim() : ''
+  const handled = Boolean(body.handled)
+  if (!key) {
+    return NextResponse.json({ error: 'Chýba kľúč kontaktu.' }, { status: 400 })
+  }
+
+  const ok = await setLeadHandled(key, handled)
+  return NextResponse.json({ ok, key, handled }, { status: ok ? 200 : 500 })
 }
