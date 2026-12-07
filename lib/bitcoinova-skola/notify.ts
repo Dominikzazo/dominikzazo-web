@@ -1,5 +1,6 @@
 import { Redis } from '@upstash/redis'
 import { Resend } from 'resend'
+import { readData } from '@/lib/newsletter/store'
 import type { QuizAnswers, QuizResult } from './quiz-engine'
 
 const FROM =
@@ -38,8 +39,8 @@ export interface ConfirmedSubscriberRecord {
 }
 
 function redisClient(): Redis | null {
-  const url = process.env.KV_REST_API_URL
-  const token = process.env.KV_REST_API_TOKEN
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
   if (!url || !token) return null
   return new Redis({ url, token })
 }
@@ -135,22 +136,128 @@ export async function recordConfirmedNewsletterSubscriber(
   }
 }
 
-export async function readConfirmedNewsletterSubscribers(): Promise<ConfirmedSubscriberRecord[]> {
+async function readRedisSubscribers(): Promise<ConfirmedSubscriberRecord[]> {
   const redis = redisClient()
   if (!redis) return []
   try {
     const map = await redis.hgetall<Record<string, unknown>>(SUBSCRIBERS_HASH_KEY)
     if (!map) return []
-    const rows = Object.values(map)
+    return Object.values(map)
       .map((val) => parseStoredJson<ConfirmedSubscriberRecord>(val))
       .filter((item): item is ConfirmedSubscriberRecord => Boolean(item && item.email))
-    return rows.sort(
-      (a, b) => new Date(b.confirmedAt).getTime() - new Date(a.confirmedAt).getTime(),
-    )
   } catch (err) {
-    console.error('[newsletter] readConfirmedNewsletterSubscribers failed', err)
+    console.error('[newsletter] readRedisSubscribers failed', err)
     return []
   }
+}
+
+async function readResendAudienceSubscribers(): Promise<ConfirmedSubscriberRecord[]> {
+  const resend = resendClient()
+  const audienceId = process.env.RESEND_NEWSLETTER_AUDIENCE_ID
+  if (!resend || !audienceId) return []
+
+  const results: ConfirmedSubscriberRecord[] = []
+  let after: string | undefined
+
+  try {
+    for (let page = 0; page < 10; page++) {
+      const res = await resend.contacts.list({
+        audienceId,
+        limit: 100,
+        ...(after ? { after } : {}),
+      })
+      if (res.error || !res.data) break
+
+      for (const c of res.data.data) {
+        if (c.unsubscribed || !c.email) continue
+        results.push({
+          email: c.email.trim().toLowerCase(),
+          firstName: c.first_name || undefined,
+          confirmedAt: c.created_at || '',
+        })
+      }
+
+      if (!res.data.has_more || res.data.data.length === 0) break
+      after = res.data.data[res.data.data.length - 1]?.id
+      if (!after) break
+    }
+  } catch (err) {
+    console.error('[newsletter] readResendAudienceSubscribers failed', err)
+  }
+
+  return results
+}
+
+function mergeSubscriberRecord(
+  existing: ConfirmedSubscriberRecord | undefined,
+  incoming: ConfirmedSubscriberRecord,
+): ConfirmedSubscriberRecord {
+  const cleanEmail = incoming.email.trim().toLowerCase()
+  if (!existing) {
+    return {
+      email: cleanEmail,
+      firstName: incoming.firstName || undefined,
+      confirmedAt: incoming.confirmedAt,
+      consentIp: incoming.consentIp,
+    }
+  }
+
+  const existingTs = Date.parse(existing.confirmedAt || '')
+  const incomingTs = Date.parse(incoming.confirmedAt || '')
+  let confirmedAt = existing.confirmedAt || incoming.confirmedAt
+  if (!Number.isNaN(incomingTs) && (Number.isNaN(existingTs) || incomingTs < existingTs)) {
+    confirmedAt = incoming.confirmedAt
+  }
+
+  return {
+    email: cleanEmail,
+    firstName: existing.firstName || incoming.firstName || undefined,
+    confirmedAt,
+    consentIp: existing.consentIp || incoming.consentIp,
+  }
+}
+
+export async function readConfirmedNewsletterSubscribers(): Promise<ConfirmedSubscriberRecord[]> {
+  const [redisRes, resendRes, dripRes] = await Promise.allSettled([
+    readRedisSubscribers(),
+    readResendAudienceSubscribers(),
+    readData(),
+  ])
+
+  const merged = new Map<string, ConfirmedSubscriberRecord>()
+
+  const addRecord = (rec: ConfirmedSubscriberRecord) => {
+    const cleanEmail = rec.email?.trim().toLowerCase()
+    if (!cleanEmail) return
+    merged.set(cleanEmail, mergeSubscriberRecord(merged.get(cleanEmail), { ...rec, email: cleanEmail }))
+  }
+
+  if (redisRes.status === 'fulfilled') {
+    for (const r of redisRes.value) addRecord(r)
+  }
+  if (resendRes.status === 'fulfilled') {
+    for (const r of resendRes.value) addRecord(r)
+  }
+  if (dripRes.status === 'fulfilled') {
+    for (const e of dripRes.value.enrollments) {
+      if (e.status === 'unsubscribed' || e.status === 'bounced' || !e.email) continue
+      addRecord({
+        email: e.email,
+        firstName: e.firstName,
+        confirmedAt: e.consentAt || e.enrolledAt,
+        consentIp: e.consentIp,
+      })
+    }
+  }
+
+  return Array.from(merged.values()).sort((a, b) => {
+    const ta = Date.parse(a.confirmedAt || '')
+    const tb = Date.parse(b.confirmedAt || '')
+    if (Number.isNaN(ta) && Number.isNaN(tb)) return 0
+    if (Number.isNaN(ta)) return 1
+    if (Number.isNaN(tb)) return -1
+    return tb - ta
+  })
 }
 
 export async function sendOwnerNewSubscriberEmail(
@@ -165,12 +272,15 @@ export async function sendOwnerNewSubscriberEmail(
       to: [OWNER_EMAIL],
       replyTo: email,
       subject: `Nový odberateľ zápiskov: ${email}`,
-      text: `Máš nového potvrdeného odberateľa na dominikzazo.sk:\n\nE-mail: ${email}\n${firstName ? `Meno: ${firstName}\n` : ''}Potvrdené: ${new Date().toISOString()}`,
+      text: `Máš nového potvrdeného odberateľa na dominikzazo.sk:\n\nE-mail: ${email}\n${firstName ? `Meno: ${firstName}\n` : ''}Potvrdené: ${new Date().toISOString()}\n\nPrehľad v admine: ${SITE}/admin/newsletter/kontakty?tab=subscribers`,
       html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;">
         <h2 style="margin:0 0 10px;">Nový potvrdený odberateľ zápiskov</h2>
-        <p style="margin:0;"><strong>E-mail:</strong> ${esc(email)}<br/>
+        <p style="margin:0 0 12px;"><strong>E-mail:</strong> ${esc(email)}<br/>
         ${firstName ? `<strong>Meno:</strong> ${esc(firstName)}<br/>` : ''}
         <strong>Zdroj:</strong> dominikzazo.sk</p>
+        <p style="margin:0;font-size:13px;color:#525252;">
+          Prehľad v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=subscribers" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=subscribers</a>
+        </p>
       </div>`,
     })
     return !error
@@ -205,7 +315,7 @@ Odpovede:
 - Úschova: ${record.answers.custody}
 - Priorita: ${record.answers.priority}
 
-Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty`,
+Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty?tab=quiz`,
       html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;max-width:560px;">
         <h2 style="margin:0 0 12px;">Nový výsledok Bitcoin kvízu</h2>
         <p style="margin:0 0 14px;">
@@ -223,7 +333,7 @@ Všetky kontakty nájdeš aj v admine: ${SITE}/admin/newsletter/kontakty`,
           <div><strong>Priorita:</strong> ${esc(record.answers.priority)}</div>
         </div>
         <p style="margin:16px 0 0;font-size:13px;color:#525252;">
-          Prehľad kontaktov v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty</a>
+          Prehľad kontaktov v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=quiz" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=quiz</a>
         </p>
       </div>`,
     })
@@ -413,13 +523,16 @@ export async function handleConsultationRequest(
             to: [OWNER_EMAIL],
             replyTo: record.email,
             subject: `Nová žiadosť o 30-min hovor: ${record.name}`,
-            text: `Meno: ${record.name}\nE-mail: ${record.email}\n${record.quizProfile ? `Profil z kvízu: ${record.quizProfile}\n` : ''}\nSpráva:\n${record.message}`,
+            text: `Meno: ${record.name}\nE-mail: ${record.email}\n${record.quizProfile ? `Profil z kvízu: ${record.quizProfile}\n` : ''}\nSpráva:\n${record.message}\n\nPrehľad v admine: ${SITE}/admin/newsletter/kontakty?tab=consultations`,
             html: `<div style="font-family:system-ui,sans-serif;line-height:1.6;color:#171717;">
               <h2 style="margin:0 0 12px;">Nová žiadosť o 30-minútový hovor</h2>
               <p><strong>Meno:</strong> ${esc(record.name)}<br/>
               <strong>E-mail:</strong> ${esc(record.email)}<br/>
               ${record.quizProfile ? `<strong>Profil z kvízu:</strong> ${esc(record.quizProfile)}` : ''}</p>
               <div style="padding:14px;background:#f5f5f4;border-radius:10px;white-space:pre-wrap;">${esc(record.message)}</div>
+              <p style="margin:14px 0 0;font-size:13px;color:#525252;">
+                Prehľad v admine: <a href="${esc(SITE)}/admin/newsletter/kontakty?tab=consultations" style="color:#EA580C;">${esc(SITE)}/admin/newsletter/kontakty?tab=consultations</a>
+              </p>
             </div>`,
           })
           .then(({ error }) => !error)

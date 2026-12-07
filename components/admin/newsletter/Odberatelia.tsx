@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import type { Sequence, Enrollment, EnrollmentStatus, NewsletterData } from '@/lib/newsletter/types'
+import type { ConfirmedSubscriberRecord } from '@/lib/bitcoinova-skola/notify'
 import { engagementFor } from '@/lib/newsletter/engagement'
 import { COLORS, BTC } from './shared'
 
@@ -135,20 +136,44 @@ function Row({
 
 export default function Odberatelia({ initialData }: { initialData?: Data }) {
   const [data, setData] = useState<Data | null>(initialData ?? null)
+  const [confirmed, setConfirmed] = useState<ConfirmedSubscriberRecord[]>([])
   const [err, setErr] = useState(false)
 
   useEffect(() => {
-    if (initialData) return
-    fetch('/api/admin/newsletter')
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: Data) =>
-        setData({
-          sequences: d.sequences || [],
-          enrollments: d.enrollments || [],
-          events: d.events || [],
-        }),
+    let active = true
+    const reqs: Promise<void>[] = [
+      fetch('/api/admin/bitcoinova-skola/leads')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (active && d && Array.isArray(d.subscribers)) {
+            setConfirmed(d.subscribers)
+          }
+        })
+        .catch(() => undefined),
+    ]
+
+    if (!initialData) {
+      reqs.push(
+        fetch('/api/admin/newsletter')
+          .then((r) => (r.ok ? r.json() : Promise.reject()))
+          .then((d: Data) => {
+            if (!active) return
+            setData({
+              sequences: d.sequences || [],
+              enrollments: d.enrollments || [],
+              events: d.events || [],
+            })
+          })
+          .catch(() => {
+            if (active) setErr(true)
+          }),
       )
-      .catch(() => setErr(true))
+    }
+
+    void Promise.all(reqs)
+    return () => {
+      active = false
+    }
   }, [initialData])
 
   const rows = useMemo(() => {
@@ -196,11 +221,20 @@ export default function Odberatelia({ initialData }: { initialData?: Data }) {
       )}
 
       {data && rows.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '56px 20px' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>🌱</div>
-          <p style={{ fontWeight: 500, margin: '0 0 6px', color: COLORS.textPrimary }}>Zatiaľ žiadni odberatelia</p>
+        <div
+          style={{
+            background: COLORS.surface2,
+            border: `0.5px solid ${COLORS.border}`,
+            borderRadius: 12,
+            padding: '18px 20px',
+            marginBottom: 20,
+          }}
+        >
+          <p style={{ fontWeight: 500, margin: '0 0 4px', color: COLORS.textPrimary, fontSize: 14 }}>
+            V drip sekvencii zatiaľ nikto nie je
+          </p>
           <p style={{ fontSize: 13, color: COLORS.textSecondary, margin: 0 }}>
-            Prví prihlásení sa objavia tu po potvrdení prihlásenia.
+            Aktívna automatická séria buď ešte nebeží, alebo sú všetci prihlásení iba v hlavnom zozname zápiskov nižšie.
           </p>
         </div>
       )}
@@ -219,6 +253,50 @@ export default function Odberatelia({ initialData }: { initialData?: Data }) {
           />
         ))}
       </div>
+
+      {confirmed.length > 0 && (
+        <div style={{ marginTop: 28 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: COLORS.textPrimary, margin: 0 }}>
+              Potvrdení odberatelia zápiskov ({confirmed.length})
+            </h2>
+            <a
+              href="/admin/newsletter/kontakty?tab=subscribers"
+              style={{ fontSize: 13, color: BTC, textDecoration: 'none', fontWeight: 500 }}
+            >
+              Otvoriť prehľad kontaktov a CSV export →
+            </a>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {confirmed.map((s) => (
+              <div
+                key={s.email}
+                style={{
+                  background: COLORS.surface2,
+                  border: `0.5px solid ${COLORS.border}`,
+                  borderRadius: 10,
+                  padding: '11px 14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span style={{ fontSize: 14, color: COLORS.textPrimary, fontWeight: 500 }}>
+                  {s.email}
+                  {s.firstName ? <span style={{ color: COLORS.textSecondary, fontWeight: 400 }}> ({s.firstName})</span> : null}
+                </span>
+                {s.confirmedAt ? (
+                  <span style={{ fontSize: 12, color: COLORS.textMuted }}>
+                    {new Date(s.confirmedAt).toLocaleDateString('sk-SK')}
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <p style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 24, lineHeight: 1.6 }}>
         „Otvoril/klikol" sa vzťahuje na <strong>posledný odoslaný</strong> mail sekvencie. Email vie

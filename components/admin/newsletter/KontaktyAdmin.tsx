@@ -31,13 +31,29 @@ export default function KontaktyAdmin() {
 
   useEffect(() => {
     let active = true
+    const paramTab = new URLSearchParams(window.location.search).get('tab')
+    const hasExplicitTab =
+      paramTab === 'consultations' || paramTab === 'quiz' || paramTab === 'subscribers'
+    if (hasExplicitTab) {
+      setTab(paramTab)
+    }
+
     fetch('/api/admin/bitcoinova-skola/leads')
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => {
         if (!active) return
-        setConsultations(d.consultations || [])
-        setQuizLeads(d.quizLeads || [])
-        setSubscribers(d.subscribers || [])
+        const nextConsultations: ConsultationRequestRecord[] = d.consultations || []
+        const nextQuiz: QuizLeadRecord[] = d.quizLeads || []
+        const nextSubscribers: ConfirmedSubscriberRecord[] = d.subscribers || []
+
+        setConsultations(nextConsultations)
+        setQuizLeads(nextQuiz)
+        setSubscribers(nextSubscribers)
+
+        if (!hasExplicitTab && nextConsultations.length === 0) {
+          if (nextSubscribers.length > 0) setTab('subscribers')
+          else if (nextQuiz.length > 0) setTab('quiz')
+        }
       })
       .catch(() => {
         if (active) setError('Nepodarilo sa načítať kontakty.')
@@ -151,7 +167,7 @@ export default function KontaktyAdmin() {
       {!loading && !error && tab === 'subscribers' && (
         <div className="space-y-2.5">
           {subscribers.length === 0 && (
-            <p className="text-[14px] text-stone-500">Zatiaľ žiadni potvrdení odberatelia v Redise.</p>
+            <p className="text-[14px] text-stone-500">Zatiaľ žiadni potvrdení odberatelia.</p>
           )}
           {subscribers.map((s) => (
             <div

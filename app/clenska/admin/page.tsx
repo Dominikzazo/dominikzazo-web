@@ -99,6 +99,14 @@ export default async function AdminHome() {
             Email sekvencie · AI písanie · odberatelia
           </p>
         </Link>
+
+        <Link href="/admin/newsletter/kontakty" className={TILE}>
+          <TileIcon>🟠</TileIcon>
+          <h2 className="mb-1 font-lora text-[18px] text-[#1a1a1a]">Kontakty &amp; Bitcoin kvíz</h2>
+          <p className="text-[13px] leading-[1.6] text-[#666]">
+            30-min hovory · výsledky kvízu · odberatelia + CSV
+          </p>
+        </Link>
       </div>
     </main>
   )

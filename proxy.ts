@@ -1,8 +1,13 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
-// Chránené route členskej sekcie. Verejný landing /clenska aj verejný web ostávajú otvorené.
-const isProtected = createRouteMatcher(['/clenska/obsah(.*)', '/clenska/admin(.*)', '/clenska/media(.*)'])
+// Chránené route členskej sekcie a admin rozhrania. Verejný landing /clenska aj verejný web ostávajú otvorené.
+const isProtected = createRouteMatcher([
+  '/clenska/obsah(.*)',
+  '/clenska/admin(.*)',
+  '/clenska/media(.*)',
+  '/admin(.*)',
+])
 
 const handleClerk = clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) {
