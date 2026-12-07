@@ -4,17 +4,19 @@ import { UserButton } from '@clerk/nextjs'
 import { getMember } from '@/lib/members/session'
 import AdminUnauthorized from '@/components/admin/AdminUnauthorized'
 
-export const metadata = { title: 'Admin · Newsletter a kontakty' }
+export const metadata = { title: 'Admin · Dominik Žažo' }
 
 const NAV_LINKS = [
+  { href: '/admin', label: 'Prehľad' },
   { href: '/admin/newsletter/kontakty', label: 'Kontakty & Kvíz' },
   { href: '/admin/newsletter', label: 'Sekvencie' },
   { href: '/admin/newsletter/odberatelia', label: 'Odberatelia' },
   { href: '/admin/newsletter/tyzdenne', label: 'Týždenné' },
   { href: '/admin/newsletter/historia', label: 'História' },
+  { href: '/clenska/admin', label: 'Obsah & Kruh' },
 ]
 
-export default async function AdminNewsletterLayout({
+export default async function AdminRootLayout({
   children,
 }: {
   children: React.ReactNode
@@ -22,14 +24,14 @@ export default async function AdminNewsletterLayout({
   const m = await getMember()
 
   if (!m.isAuthed) {
-    redirect('/sign-in?redirect_url=/admin/newsletter/kontakty')
+    redirect('/sign-in?redirect_url=/admin')
   }
 
   if (!m.isAdmin) {
     return (
       <AdminUnauthorized
         email={m.email}
-        redirectAfterSignOut="/admin/newsletter/kontakty"
+        redirectAfterSignOut="/admin"
       />
     )
   }
@@ -45,14 +47,7 @@ export default async function AdminNewsletterLayout({
             >
               ← dominikzazo.sk
             </Link>
-            <span className="text-stone-300">/</span>
-            <Link
-              href="/clenska/admin"
-              className="text-stone-500 hover:text-neutral-900 transition-colors no-underline"
-            >
-              Kruh admin
-            </Link>
-            <span className="text-stone-300 hidden sm:inline">·</span>
+            <span className="text-stone-300 hidden sm:inline">/</span>
             <nav className="flex flex-wrap items-center gap-1.5" aria-label="Admin navigácia">
               {NAV_LINKS.map((item) => (
                 <Link

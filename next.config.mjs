@@ -7,6 +7,21 @@ const nextConfig = {
         destination: '/zapisky',
         statusCode: 301,
       },
+      {
+        source: '/admin/kontakty',
+        destination: '/admin/newsletter/kontakty',
+        permanent: false,
+      },
+      {
+        source: '/admin/odberatelia',
+        destination: '/admin/newsletter/kontakty?tab=subscribers',
+        permanent: false,
+      },
+      {
+        source: '/admin/kviz',
+        destination: '/admin/newsletter/kontakty?tab=quiz',
+        permanent: false,
+      },
     ]
   },
   async rewrites() {
