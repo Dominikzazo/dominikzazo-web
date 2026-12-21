@@ -186,7 +186,7 @@ export default function BitcoinovaSkolaPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
                 <div>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
-                    Antirecenzie · Reálne správy z môjho e-mailu
+                    Reálne správy z môjho e-mailu
                   </p>
                   <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[20ch]">
                     Čo stojí jedna chyba, keď to ľudia skúšajú naslepo.
@@ -229,7 +229,7 @@ export default function BitcoinovaSkolaPage() {
             <Reveal>
               <div className="mb-12">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
-                  Overené recenzie · Facebook, Google a e-mail
+                  Overené recenzie
                 </p>
                 <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
                   A takto vyzerá, keď si to prejdeme spolu.
@@ -268,7 +268,7 @@ export default function BitcoinovaSkolaPage() {
               <Reveal>
                 <div className="rounded-3xl border border-stone-200 bg-white p-7 sm:p-9">
                   <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
-                    1:1 hovor zadarmo · 30 minút
+                    Bezplatný 30-minútový hovor
                   </p>
                   <h2 className="font-heading font-bold text-[28px] sm:text-[34px] leading-[1.12] tracking-[-0.03em] text-neutral-900 mb-4">
                     Chceš si svoju situáciu prebrať osobne?
