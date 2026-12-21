@@ -7,7 +7,7 @@ import ConsultationForm from '@/components/bitcoinova-skola/ConsultationForm'
 import TimeAndInflationStory from '@/components/bitcoinova-skola/TimeAndInflationStory'
 import Reveal from '@/components/ui/Reveal'
 import { YOUTUBE_COURSE_URL } from '@/lib/bitcoinova-skola/quiz-engine'
-import { VERIFIED_REVIEWS } from '@/lib/bitcoinova-skola/reviews'
+import { ANTI_REVIEWS, VERIFIED_REVIEWS } from '@/lib/bitcoinova-skola/reviews'
 
 export const metadata: Metadata = {
   title: 'Bitcoinová škola · Dominik Žažo',
@@ -179,16 +179,60 @@ export default function BitcoinovaSkolaPage() {
           </div>
         </section>
 
-        {/* d) VŠETKÝCH 6 OVERENÝCH RECENZIÍ */}
+        {/* d) ANTIRECENZIE: REÁLNA CENA CHÝB Z MOJEJ SCHRÁNKY */}
+        <section id="antirecenzie" className="bg-stone-50/90 py-20 sm:py-24 border-b border-stone-200/80">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <Reveal>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
+                <div>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                    Antirecenzie · Reálne správy z môjho e-mailu
+                  </p>
+                  <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[20ch]">
+                    Čo stojí jedna chyba, keď to ľudia skúšajú naslepo.
+                  </h2>
+                </div>
+
+                <p className="text-[16.5px] leading-[1.65] text-neutral-600 max-w-[52ch]">
+                  Toto nie sú vymyslené strašiaky z internetu. Sú to anonymizované správy, ktoré mi ľudia reálne poslali, až keď bolo neskoro alebo si nevedeli rady.
+                </p>
+              </div>
+            </Reveal>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {ANTI_REVIEWS.map((item, idx) => (
+                <Reveal key={item.id} delayMs={idx * 60}>
+                  <article className="h-full rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-5">
+                    <div>
+                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-brand mb-2.5">
+                        {item.tag}
+                      </p>
+                      <h3 className="font-heading font-bold text-[20px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-3">
+                        {item.title}
+                      </h3>
+                      <p className="text-[15.5px] leading-[1.65] text-neutral-700">{item.quote}</p>
+                    </div>
+
+                    <p className="pt-4 border-t border-stone-100 text-[12.5px] text-stone-500">
+                      {item.context}
+                    </p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* e) OVERENÉ RECENZIE */}
         <section id="recenzie" className="bg-white py-20 sm:py-24 border-b border-stone-100">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <Reveal>
               <div className="mb-12">
                 <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
-                  Overené recenzie · Facebook
+                  Overené recenzie · Facebook, Google a e-mail
                 </p>
                 <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
-                  Čo hovoria ľudia, s ktorými som to prechádzal.
+                  A takto vyzerá, keď si to prejdeme spolu.
                 </h2>
               </div>
             </Reveal>
