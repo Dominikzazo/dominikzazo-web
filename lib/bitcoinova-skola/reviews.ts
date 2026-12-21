@@ -99,25 +99,25 @@ export const ANTI_REVIEWS: AntiReview[] = [
   {
     id: 'scam-3-years',
     tag: 'Podvod na Telegrame',
-    title: '3 roky úspor preč za jeden večer',
+    title: '3 roky úspor preč',
     quote:
-      '"Žiaľ, prišiel som o € a BTC, ktoré som 3 roky sporil." Podvodník si spravil falošný profil, presmeroval ho na Telegram a naviedol na podvodnú stránku.',
+      '"Žiaľ, prišiel som o € a BTC, ktoré som 3 roky sporil. Podvodník mal falošný profil, presmeroval ma na Telegram a naviedol ma na podvodnú stránku."',
     context: 'Február 2024',
   },
   {
     id: 'stuck-btc',
     tag: 'Pochybná peňaženka',
-    title: 'Vyše 0,4 BTC zaseknutých bez prístupu',
+    title: 'Vyše 0,4 BTC bez prístupu',
     quote:
-      'Pani mala na pochybnej peňaženke vyše 0,4 BTC a nevedela sa k nim dostať. Až neskoro zisťovala, či sa dajú zachrániť, alebo naletela na podvod.',
+      '"Mám tam vyše 0,4 BTC a stále mi to vypisuje chybu. Neviem, či sa k peniazom vôbec dá dostať, alebo som naletela na podvod."',
     context: 'November 2024',
   },
   {
     id: 'kyc-regret',
     tag: 'Chyba na štarte',
-    title: 'Nákup cez burzu, ktorý neskôr oľutoval',
+    title: 'Nákup cez burzu, ktorý prišiel ľúto',
     quote:
-      'Človek si nakúpil Bitcoin s overením totožnosti a až neskôr, keď sa do témy ponoril hlbšie, ho mrzelo, že na začiatku nepoznal súkromnejšie cesty.',
+      '"Kúpil som si Bitcoin s overením totožnosti a potom som to oľutoval, keď som sa do toho ponoril hlbšie."',
     context: 'Marec 2025',
   },
   {
@@ -125,7 +125,7 @@ export const ANTI_REVIEWS: AntiReview[] = [
     tag: 'Chaos z návodov',
     title: 'Hodiny videí a na konci 0 eur',
     quote:
-      '"Neviem si dať peniaze do peňaženky, mám tam stále 0 eur. Pozerám videá aj čítam, ale nerozumiem tomu."',
+      '"Neviem si dať peniaze do peňaženky, mám tam stále 0 eur. Pozerám videá aj čítam, ale nerozumiem tomu. Preto potrebujem pomôcť."',
     context: 'Február 2024',
   },
 ]
