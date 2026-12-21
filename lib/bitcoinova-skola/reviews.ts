@@ -101,31 +101,31 @@ export const ANTI_REVIEWS: AntiReview[] = [
     tag: 'Podvod na Telegrame',
     title: '3 roky úspor preč za jeden večer',
     quote:
-      '"Žiaľ, prišiel som o € a BTC, ktoré som 3 roky sporil." Podvodník si vytvoril falošný profil, presmeroval komunikáciu na Telegram a naviedol človeka na falošnú stránku.',
-    context: 'Anonymizovaný e-mail z poradne (február 2024)',
+      '"Žiaľ, prišiel som o € a BTC, ktoré som 3 roky sporil." Podvodník si spravil falošný profil, presmeroval ho na Telegram a naviedol na podvodnú stránku.',
+    context: 'Február 2024',
   },
   {
     id: 'stuck-btc',
     tag: 'Pochybná peňaženka',
     title: 'Vyše 0,4 BTC zaseknutých bez prístupu',
     quote:
-      'Pani mala v pochybnej peňaženke vyše 0,4 BTC a vyhadzovalo jej technickú chybu. Až neskoro zisťovala, či sa k peniazom vôbec dá dostať, alebo išlo o podvod.',
-    context: 'Anonymizovaný prípad z poradne (november 2024)',
+      'Pani mala na pochybnej peňaženke vyše 0,4 BTC a nevedela sa k nim dostať. Až neskoro zisťovala, či sa dajú zachrániť, alebo naletela na podvod.',
+    context: 'November 2024',
   },
   {
     id: 'kyc-regret',
-    tag: 'Zbytočná chyba na štarte',
-    title: 'Nákup s overením totožnosti, ktorý neskôr oľutoval',
+    tag: 'Chyba na štarte',
+    title: 'Nákup cez burzu, ktorý neskôr oľutoval',
     quote:
-      'Čitateľ si nakúpil Bitcoin s overením totožnosti (KYC) a až keď sa do témy ponoril hlbšie, oľutoval, že na začiatku nepoznal súkromnejšie možnosti.',
-    context: 'Anonymizovaný e-mail od čitateľa (marec 2025)',
+      'Človek si nakúpil Bitcoin s overením totožnosti a až neskôr, keď sa do témy ponoril hlbšie, ho mrzelo, že na začiatku nepoznal súkromnejšie cesty.',
+    context: 'Marec 2025',
   },
   {
     id: 'youtube-chaos',
     tag: 'Chaos z návodov',
-    title: 'Hodiny videí a na konci 0 eur v peňaženke',
+    title: 'Hodiny videí a na konci 0 eur',
     quote:
       '"Neviem si dať peniaze do peňaženky, mám tam stále 0 eur. Pozerám videá aj čítam, ale nerozumiem tomu."',
-    context: 'Anonymizovaný e-mail z poradne (február 2024)',
+    context: 'Február 2024',
   },
 ]

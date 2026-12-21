@@ -194,7 +194,7 @@ export default function BitcoinovaSkolaPage() {
                 </div>
 
                 <p className="text-[16.5px] leading-[1.65] text-neutral-600 max-w-[52ch]">
-                  Toto nie sú vymyslené strašiaky z internetu. Sú to anonymizované správy, ktoré mi ľudia reálne poslali, až keď bolo neskoro alebo si nevedeli rady.
+                  Toto nie sú vymyslené strašiaky z internetu. Sú to skutočné správy bez mien, ktoré mi ľudia poslali, až keď bolo neskoro alebo si nevedeli rady.
                 </p>
               </div>
             </Reveal>
