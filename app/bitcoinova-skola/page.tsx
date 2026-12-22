@@ -185,7 +185,7 @@ export default function BitcoinovaSkolaPage() {
             <Reveal>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-14 items-end mb-12">
                 <div>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand mb-3">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-red-600 mb-3">
                     Reálne správy z môjho e-mailu
                   </p>
                   <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[20ch]">
@@ -199,23 +199,43 @@ export default function BitcoinovaSkolaPage() {
               </div>
             </Reveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {ANTI_REVIEWS.map((item, idx) => (
                 <Reveal key={item.id} delayMs={idx * 60}>
-                  <article className="h-full rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-5">
+                  <article className="h-full rounded-[24px] border border-red-200/80 bg-white p-6 sm:p-7 shadow-[0_14px_36px_-18px_rgba(220,38,38,0.18)] flex flex-col justify-between gap-5">
                     <div>
-                      <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-brand mb-2.5">
-                        {item.tag}
-                      </p>
-                      <h3 className="font-heading font-bold text-[20px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-3">
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <span className="inline-flex items-center rounded-full bg-red-50 border border-red-200/70 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-red-700">
+                          {item.tag}
+                        </span>
+                        <span className="text-[12.5px] text-stone-400">{item.context}</span>
+                      </div>
+
+                      <h3 className="font-heading font-bold text-[20px] leading-[1.2] tracking-[-0.02em] text-neutral-900 mb-4">
                         {item.title}
                       </h3>
-                      <p className="text-[15.5px] leading-[1.65] text-neutral-700">{item.quote}</p>
-                    </div>
 
-                    <p className="pt-4 border-t border-stone-100 text-[12.5px] text-stone-500">
-                      {item.context}
-                    </p>
+                      {/* Zaoblený výstrižok reálnej správy so zamazaným odosielateľom */}
+                      <div className="rounded-2xl border border-stone-200/90 bg-stone-50/90 p-4 sm:p-5 shadow-inner">
+                        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-stone-200/80 text-[12px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-[11px] font-bold shrink-0">
+                              @
+                            </span>
+                            <span
+                              aria-label="Skrytý odosielateľ"
+                              className="font-mono text-stone-500 blur-[3.5px] select-none truncate"
+                            >
+                              {item.blurredSender}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-stone-400 shrink-0 truncate max-w-[160px]">
+                            {item.subject}
+                          </span>
+                        </div>
+                        <p className="text-[15px] leading-[1.65] text-neutral-800">{item.quote}</p>
+                      </div>
+                    </div>
                   </article>
                 </Reveal>
               ))}
@@ -228,7 +248,7 @@ export default function BitcoinovaSkolaPage() {
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <Reveal>
               <div className="mb-12">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500 mb-3">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-700 mb-3">
                   Overené recenzie
                 </p>
                 <h2 className="font-heading font-bold text-[30px] sm:text-[38px] leading-[1.12] tracking-[-0.03em] text-neutral-900 max-w-[22ch]">
@@ -240,19 +260,61 @@ export default function BitcoinovaSkolaPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {VERIFIED_REVIEWS.map((review, idx) => (
                 <Reveal key={review.id} delayMs={Math.min(idx * 55, 220)}>
-                  <article className="h-full rounded-2xl border border-stone-200 bg-white p-7 flex flex-col justify-between gap-6">
-                    <p className="text-[15.5px] leading-[1.68] text-neutral-700">{review.quote}</p>
-
-                    <div className="pt-4 border-t border-stone-100 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[12px] font-bold text-neutral-900 shrink-0">
-                        {review.initials}
-                      </div>
-                      <div>
-                        <div className="text-[14.5px] font-semibold text-neutral-900">
-                          {review.name}
+                  <article className="h-full rounded-[24px] border border-emerald-200/80 bg-white p-5 sm:p-6 shadow-[0_14px_36px_-18px_rgba(16,185,129,0.2)] flex flex-col justify-between gap-5">
+                    <div className="space-y-4">
+                      {review.screenshot ? (
+                        <div className="overflow-hidden rounded-2xl border border-neutral-800/80 bg-[#18191a] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)]">
+                          <img
+                            src={review.screenshot}
+                            alt={review.screenshotAlt ?? review.name}
+                            loading="lazy"
+                            className="w-full h-auto block"
+                          />
                         </div>
-                        <div className="text-[12.5px] text-stone-500">{review.source}</div>
+                      ) : (
+                        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 sm:p-5">
+                          {review.blurredHandle && (
+                            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-emerald-200/60 text-[12px]">
+                              <span
+                                aria-label="Skrytý e-mail"
+                                className="font-mono text-stone-500 blur-[3.5px] select-none truncate"
+                              >
+                                {review.blurredHandle}
+                              </span>
+                              {review.dateLabel && (
+                                <span className="text-[11px] text-emerald-700/80 shrink-0">
+                                  {review.dateLabel}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <p className="text-[15px] leading-[1.65] text-neutral-800">{review.quote}</p>
+                        </div>
+                      )}
+
+                      <p className="text-[15px] font-medium leading-[1.5] text-neutral-900 px-1">
+                        {review.highlight}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-stone-100 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full border border-emerald-200 bg-emerald-50 flex items-center justify-center text-[11.5px] font-bold text-emerald-800 shrink-0">
+                          {review.initials}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-semibold text-neutral-900 truncate">
+                            {review.name}
+                          </div>
+                          <div className="text-[12px] text-emerald-700 truncate">{review.source}</div>
+                        </div>
                       </div>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 text-[12px] font-bold shrink-0"
+                      >
+                        ✓
+                      </span>
                     </div>
                   </article>
                 </Reveal>
