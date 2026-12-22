@@ -87,8 +87,8 @@ export const VERIFIED_REVIEWS: VerifiedReview[] = [
   },
   {
     id: 'marek-m',
-    initials: 'MM',
-    name: 'Marek M.',
+    initials: 'M',
+    name: 'Marek',
     source: 'E-mail po konzultácii',
     highlight: 'Po konzultácii rovno odporučil školu ďalej známej.',
     dateLabel: 'Marec 2024',
@@ -100,8 +100,8 @@ export const VERIFIED_REVIEWS: VerifiedReview[] = [
   },
   {
     id: 'adriana-z',
-    initials: 'AZ',
-    name: 'Adriana Z.',
+    initials: 'A',
+    name: 'Adriana',
     source: '5★ na Google a e-mail',
     highlight: '5 hviezdičiek na Google a návrat po ďalšiu radu.',
     dateLabel: 'November 2024',
@@ -112,8 +112,8 @@ export const VERIFIED_REVIEWS: VerifiedReview[] = [
   },
   {
     id: 'radim-ch',
-    initials: 'RCh',
-    name: 'Radim Ch.',
+    initials: 'R',
+    name: 'Radim',
     source: 'E-mail po konzultácii',
     highlight: 'Jasná, stručná a zrozumiteľná kniha aj konzultácia.',
     dateLabel: 'Jún 2024',
@@ -166,11 +166,11 @@ export const ANTI_REVIEWS: AntiReview[] = [
   },
   {
     id: 'youtube-chaos',
-    tag: 'Chaos z návodov',
-    title: 'Hodiny videí a zmätok v peňaženkách',
+    tag: 'Podvodná finta',
+    title: 'Peniaze na stránke, ktorá ani nie je peňaženka',
     screenshot: '/images/reviews/anti-youtube-chaos.webp',
-    screenshotAlt: 'Anonymizovaný screenshot e-mailu o zmätku pri presune peňazí do peňaženky',
-    summary: 'Desiatky videí a článkov nestačili – človek sa zasekol pri prvom presune a nevedel, kde má peniaze.',
+    screenshotAlt: 'Anonymizovaný screenshot e-mailu po podvodnom navedení na CoinMarketCap',
+    summary: 'Podvodníci ľudí často navigujú na CoinMarketCap alebo falošné appky, ktoré vôbec nie sú peňaženky. Človek potom nevie, kde jeho peniaze skončili.',
     context: 'Február 2024',
   },
 ]
