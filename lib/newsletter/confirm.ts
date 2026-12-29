@@ -9,7 +9,12 @@ const SITE = process.env.MEMBERS_SITE_URL || 'https://dominikzazo.sk'
 const TTL_MS = 7 * 86400000 // link platí 7 dní
 
 function secret(): string {
-  return process.env.CRON_SECRET || 'dev-secret'
+  const configured = (process.env.CRON_SECRET || '').trim()
+  if (configured) return configured
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+    throw new Error('CRON_SECRET must be configured in production')
+  }
+  return 'dev-secret'
 }
 
 export function confirmToken(email: string, exp: number): string {

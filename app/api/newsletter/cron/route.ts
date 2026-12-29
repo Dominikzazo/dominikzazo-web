@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { readData, writeData } from '@/lib/newsletter/store'
 import { dueEnrollments, advance } from '@/lib/newsletter/engine'
@@ -7,12 +8,13 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 function authorized(req: Request): boolean {
-  const secret = process.env.CRON_SECRET
+  const secret = (process.env.CRON_SECRET || '').trim()
   if (!secret) return false
-  const auth = req.headers.get('authorization')
-  if (auth === `Bearer ${secret}`) return true
-  const url = new URL(req.url)
-  return url.searchParams.get('secret') === secret
+  const auth = req.headers.get('authorization') || ''
+  const expected = `Bearer ${secret}`
+  const a = crypto.createHash('sha256').update(auth).digest()
+  const b = crypto.createHash('sha256').update(expected).digest()
+  return crypto.timingSafeEqual(a, b)
 }
 
 export async function GET(req: Request) {

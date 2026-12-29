@@ -6,7 +6,12 @@ import crypto from 'node:crypto'
 const SITE = process.env.MEMBERS_SITE_URL || 'https://dominikzazo.sk'
 
 function secret(): string {
-  return process.env.CRON_SECRET || 'dev-secret'
+  const configured = (process.env.CRON_SECRET || '').trim()
+  if (configured) return configured
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+    throw new Error('CRON_SECRET must be configured in production')
+  }
+  return 'dev-secret'
 }
 
 export function unsubToken(email: string): string {
